@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Work {
+  id           String @id
+  title        String
+  aliases      String @default("")
+  kind         String @default("movie")
+  year         Int?
+  director     String @default("")
+  cast         String @default("")
+  genres       String @default("")
+  region       String @default("")
+  synopsis     String @default("")
+  sourceUrl    String @default("")
+  coverId      String?
+  createdAt    String
+  updatedAt    String
+  deletedAt    String?
+  entry        LibraryEntry?
+  categories   WorkCategory[]
+  viewings     Viewing[]
+  reviews      Review[]
+}
+
+model LibraryEntry {
+  workId String @id
+  status String @default("want")
+  rating Float?
+  work   Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id    String @id
+  name  String @unique
+  color String @default("#b9a2e5")
+  order Int @default(0)
+  works WorkCategory[]
+}
+
+model WorkCategory {
+  workId     String
+  categoryId String
+  work       Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@id([workId, categoryId])
+}
+
+model Viewing {
+  id        String @id
+  workId    String
+  date      String?
+  note      String @default("")
+  createdAt String
+  work      Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  reviews   Review[]
+}
+
+model Review {
+  id            String @id
+  workId        String
+  viewingId     String?
+  title         String @default("")
+  body          String
+  plainText     String @default("")
+  schemaVersion Int @default(1)
+  revision      Int @default(1)
+  rating        Float?
+  spoiler       Boolean @default(false)
+  createdAt     String
+  updatedAt     String
+  deletedAt     String?
+  work          Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  viewing       Viewing? @relation(fields: [viewingId], references: [id], onDelete: SetNull)
+}
+
+model Attachment {
+  id        String @id
+  mime      String
+  size      Int
+  hash      String
+  createdAt String
+}
+
+model Preferences {
+  id         String @id @default("local")
+  theme      String @default("dark")
+  fontFamily String @default("sans-serif")
+  view       String @default("grid")
+}

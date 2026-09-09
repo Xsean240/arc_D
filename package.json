@@ -1,0 +1,50 @@
+{
+  "name": "film-journal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "dev": "node scripts/launch.mjs dev",
+    "build": "prisma generate && next build --webpack",
+    "start": "node scripts/launch.mjs start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "probe:sources": "node scripts/probe-sources.mjs",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "next": "16.3.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "@prisma/client": "7.10.0",
+    "@prisma/adapter-better-sqlite3": "7.10.0",
+    "@tiptap/react": "3.31.3",
+    "@tiptap/pm": "3.31.3",
+    "@tiptap/core": "3.31.3",
+    "@tiptap/starter-kit": "3.31.3",
+    "@tiptap/extension-text-style": "3.31.3",
+    "@tiptap/extension-highlight": "3.31.3",
+    "@tiptap/extension-image": "3.31.3",
+    "lucide-react": "^0.577.0",
+    "zod": "^4.3.6",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "prisma": "7.10.0",
+    "typescript": "^5.9.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.3.4",
+    "tsx": "^4.21.0",
+    "@playwright/test": "1.63.0"
+  },
+  "overrides": {
+    "deepmerge-ts": "8.0.2",
+    "mysql2": "3.24.4"
+  }
+}
