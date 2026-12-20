@@ -1,0 +1,33 @@
+{
+  "id": "builtin.kitsu-manga",
+  "name": "Kitsu 漫画库",
+  "version": "1.0.0",
+  "description": "开放漫画与轻小说资料库，提供封面海报、日文原名、连载年份、简介与 Kitsu 溯源链接",
+  "supportedCategories": ["comic"],
+  "allowedDomains": ["kitsu.io", "media.kitsu.app", "kitsu.app"],
+  "timeoutMs": 9000,
+  "headers": {
+    "Accept": "application/vnd.api+json"
+  },
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://kitsu.io/api/edge/manga?filter[text]={{query}}&page[limit]=12",
+      "listPath": "$.data",
+      "mapping": {
+        "externalId": "$.attributes.slug || $.id",
+        "title": "$.attributes.canonicalTitle",
+        "originalTitle": "$.attributes.titles.ja_jp || $.attributes.titles.en_jp",
+        "coverUrl": "$.attributes.posterImage.medium || $.attributes.posterImage.small",
+        "releaseDate": "$.attributes.startDate",
+        "synopsis": "$.attributes.synopsis",
+        "rating": "$.attributes.averageRating",
+        "ratingScale": 100,
+        "ratingCount": "$.attributes.userCount",
+        "popularity": "$.attributes.userCount",
+        "defaultCategoryHint": "comic",
+        "sourceUrlTemplate": "https://kitsu.app/manga/{{externalId}}"
+      }
+    }
+  }
+}

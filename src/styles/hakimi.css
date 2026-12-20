@@ -1,0 +1,561 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   独立艺术主题：「哈基米之力」—— 解构主义画报与胶片剪贴舞台
+   去框化开放杂志分栏 · 斜切刀锋导航 · 和纸胶带海报标本 · 手绘红圈日历
+   ═══════════════════════════════════════════════════════════════════════ */
+[data-theme="hakimi"] {
+  --surface: #efe6d4;
+  --surface-elevated: rgba(246, 239, 224, 0.92);
+  --surface-card: rgba(252, 248, 238, 0.72);
+  --surface-subtle: rgba(223, 211, 187, 0.74);
+  --surface-hover: rgba(210, 195, 168, 0.85);
+  --text-primary: #141210;
+  --text-secondary: #514a41;
+  --border-subtle: rgba(20, 18, 16, 0.16);
+  --border-strong: #141210;
+  --accent: #ff2e1a;
+  --accent-strong: #cc1d0d;
+  --accent-soft: rgba(255, 46, 26, 0.12);
+  --accent-glow: rgba(255, 46, 26, 0.28);
+
+  --hakimi-ink: #141210;
+  --hakimi-cobalt: #1434cb;
+  --hakimi-ochre: #f2b705;
+  --hakimi-plane: #e3d5bc;
+  --hakimi-mat: #fffdf7;
+  --hakimi-tape: rgba(242, 194, 72, 0.62);
+  --hakimi-zone-bg: linear-gradient(
+    138deg,
+    rgba(255, 252, 244, 0.76) 0%,
+    rgba(252, 247, 235, 0.34) 68%,
+    rgba(245, 237, 218, 0.08) 100%
+  );
+  --hakimi-header-bg: rgba(239, 230, 212, 0.86);
+
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-float: 6px 6px 0px var(--hakimi-cobalt);
+
+  --hl-yellow: rgba(242, 183, 5, 0.4);
+  --hl-green: rgba(16, 132, 78, 0.26);
+  --hl-blue: rgba(20, 52, 203, 0.22);
+  --hl-pink: rgba(255, 46, 26, 0.24);
+  --hl-purple: rgba(124, 58, 200, 0.24);
+
+  /* 包豪斯三原色热力阶梯：暖纸 → 芥黄 → 克莱因蓝 → 朱赤 → 墨赤 */
+  --heat-0: rgba(20, 18, 16, 0.08);
+  --heat-1: #f2c444;
+  --heat-2: #3558e0;
+  --heat-3: #ff2e1a;
+  --heat-4: #a81508;
+}
+
+[data-theme="hakimi"][data-mode="dark"] {
+  --surface: #0b0c12;
+  --surface-elevated: rgba(16, 19, 30, 0.92);
+  --surface-card: rgba(22, 26, 42, 0.68);
+  --surface-subtle: rgba(34, 40, 62, 0.78);
+  --surface-hover: rgba(46, 54, 82, 0.86);
+  --text-primary: #f5edd9;
+  --text-secondary: #a8a095;
+  --border-subtle: rgba(245, 237, 217, 0.16);
+  --border-strong: #f5edd9;
+  --accent: #ff422e;
+  --accent-strong: #ff6150;
+  --accent-soft: rgba(255, 66, 46, 0.2);
+  --accent-glow: rgba(255, 66, 46, 0.34);
+
+  --hakimi-ink: #f2e8d2;
+  --hakimi-cobalt: #4b78ff;
+  --hakimi-ochre: #f5c63d;
+  --hakimi-plane: #12172a;
+  --hakimi-mat: #f5edd9;
+  --hakimi-tape: rgba(245, 198, 61, 0.45);
+  --hakimi-zone-bg: linear-gradient(
+    138deg,
+    rgba(24, 29, 48, 0.74) 0%,
+    rgba(16, 19, 32, 0.36) 68%,
+    rgba(11, 12, 18, 0.08) 100%
+  );
+  --hakimi-header-bg: rgba(11, 12, 18, 0.84);
+
+  --heat-0: rgba(245, 237, 217, 0.1);
+  --heat-1: #d4a329;
+  --heat-2: #4b78ff;
+  --heat-3: #ff422e;
+  --heat-4: #ff7c6e;
+}
+
+[data-theme="hakimi"][data-mode="amoled"] {
+  --surface: #000000;
+  --surface-elevated: rgba(10, 12, 18, 0.94);
+  --surface-card: rgba(14, 17, 27, 0.76);
+  --surface-subtle: rgba(26, 30, 44, 0.82);
+  --surface-hover: rgba(38, 44, 64, 0.9);
+  --text-primary: #f7f0e0;
+  --text-secondary: #aba397;
+  --border-subtle: rgba(247, 240, 224, 0.17);
+  --border-strong: #f7f0e0;
+  --accent: #ff422e;
+  --accent-strong: #ff6150;
+  --accent-soft: rgba(255, 66, 46, 0.22);
+  --hakimi-ink: #f5edd9;
+  --hakimi-cobalt: #5782ff;
+  --hakimi-ochre: #f7c942;
+  --hakimi-plane: #0a0e1d;
+  --hakimi-mat: #f5edd9;
+  --hakimi-tape: rgba(247, 201, 66, 0.45);
+  --hakimi-zone-bg: linear-gradient(
+    138deg,
+    rgba(16, 20, 32, 0.78) 0%,
+    rgba(8, 10, 16, 0.4) 70%,
+    rgba(0, 0, 0, 0.1) 100%
+  );
+  --hakimi-header-bg: rgba(0, 0, 0, 0.86);
+  --heat-0: rgba(247, 240, 224, 0.1);
+  --heat-1: #d4a329;
+  --heat-2: #5782ff;
+  --heat-3: #ff422e;
+  --heat-4: #ff7c6e;
+}
+
+/* ── 1. 动态画报背景舞台（斜切纸张面 + 巨幅镂空标题 + 竖排刊记 + 纤维颗粒） ── */
+.hakimi-stage-plane {
+  position: absolute;
+  inset: -12% -10% auto auto;
+  width: 64vw;
+  height: 120vh;
+  background-color: var(--hakimi-plane);
+  transform: rotate(-11deg) translate(14%, -6%);
+  border-left: 2px solid color-mix(in srgb, var(--hakimi-cobalt) 26%, transparent);
+}
+
+[data-has-bg="true"] .hakimi-stage-plane {
+  opacity: 0.35;
+}
+
+.hakimi-watermark-en {
+  position: absolute;
+  right: 28px;
+  bottom: -14px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: clamp(4.5rem, 11vw, 9.5rem);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--hakimi-ink) 12%, transparent);
+  transform: rotate(-3deg);
+}
+
+.hakimi-watermark-num {
+  font-family: ui-monospace, "JetBrains Mono", Menlo, monospace;
+  font-style: italic;
+  -webkit-text-stroke: 1.8px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.hakimi-vertical-colophon {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-secondary);
+  opacity: 0.55;
+}
+
+.hakimi-colophon-code {
+  writing-mode: vertical-rl;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.28em;
+}
+
+.hakimi-colophon-rule {
+  width: 1.5px;
+  height: 54px;
+  background: linear-gradient(180deg, var(--accent), var(--hakimi-cobalt));
+}
+
+.hakimi-colophon-jp {
+  writing-mode: vertical-rl;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.45em;
+}
+
+.hakimi-grain-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+}
+
+[data-mode="dark"] .hakimi-grain-overlay,
+[data-mode="amoled"] .hakimi-grain-overlay {
+  opacity: 0.06;
+  mix-blend-mode: screen;
+}
+
+/* ── 2. 无框斜切刀锋导航 ── */
+.hakimi-nav {
+  background-color: var(--hakimi-header-bg);
+  border-top: 2px solid var(--hakimi-ink);
+}
+
+@media (min-width: 768px) {
+  .hakimi-nav {
+    background-color: transparent;
+    border-top: none;
+    border-right: 1px dashed color-mix(in srgb, var(--hakimi-ink) 20%, transparent);
+  }
+}
+
+.hakimi-nav-blade {
+  color: var(--text-secondary);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  border-left: 2px solid transparent;
+}
+
+.hakimi-nav-blade:hover {
+  color: var(--text-primary);
+  border-left-color: var(--hakimi-cobalt);
+}
+
+.hakimi-nav-blade.is-active {
+  background-color: var(--accent);
+  color: #fffdf7;
+  border-left: 4px solid var(--hakimi-cobalt);
+  filter: drop-shadow(4px 4px 0px var(--hakimi-cobalt));
+}
+
+.hakimi-nav-blade.is-active .hakimi-nav-num {
+  color: var(--hakimi-ochre);
+}
+
+/* ── 3. 杂志级排版层级与全域去框化开放分栏 ── */
+[data-theme="hakimi"] h1 {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+[data-theme="hakimi"] h2,
+[data-theme="hakimi"] h3 {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+[data-theme="hakimi"] .tabular-nums {
+  font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+}
+
+/* 通用底板：克制开放纸面，无冗余顶边色带 */
+[data-theme="hakimi"] .elevated-card:not(.hakimi-poster-card) {
+  position: relative;
+  border: none !important;
+  border-left: 2px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-image: var(--hakimi-zone-bg);
+}
+
+[data-theme="hakimi"] .elevated-card-interactive:not(.hakimi-poster-card):hover {
+  background-color: color-mix(in srgb, var(--surface-card) 90%, var(--accent-soft));
+  border-left-color: var(--accent) !important;
+}
+
+/* 顶栏保持克制单细线分隔 */
+[data-theme="hakimi"] header.sticky {
+  background-color: var(--hakimi-header-bg) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  backdrop-filter: blur(8px);
+}
+
+/* 分类标签：斜切平行四边形胶片引带 */
+[data-theme="hakimi"] .hakimi-cat-tab {
+  border-radius: 0 !important;
+  border: none !important;
+  padding-inline: 16px;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+/* ── 4. 去框化藏品海报标本墙（和纸胶带 + 画廊白边 + 克莱因蓝/朱赤双色投影） ── */
+[data-theme="hakimi"] .hakimi-poster-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  padding-top: 6px;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="hakimi"] .hakimi-poster-card:nth-child(3n + 1) {
+  transform: rotate(-1.1deg);
+}
+
+[data-theme="hakimi"] .hakimi-poster-card:nth-child(3n + 2) {
+  transform: rotate(0.9deg);
+}
+
+[data-theme="hakimi"] .hakimi-poster-card:nth-child(3n) {
+  transform: rotate(-0.4deg);
+}
+
+[data-theme="hakimi"] .hakimi-poster-card:hover {
+  transform: rotate(0deg) translateY(-4px) !important;
+  z-index: 10;
+}
+
+[data-theme="hakimi"][data-poster-lift="false"] .hakimi-poster-card,
+[data-theme="hakimi"][data-poster-lift="false"] .hakimi-poster-card:hover {
+  transform: none !important;
+}
+
+/* 头号展品双栏策展位 + 交替装裱（奇数和纸胶带 / 偶数三角相册插角） */
+[data-theme="hakimi"] .hakimi-lead-showcase {
+  background-image: var(--hakimi-zone-bg);
+  border-top: 4px solid var(--accent);
+  border-bottom: 1.5px solid var(--hakimi-ink);
+  transition: transform 200ms ease;
+}
+
+[data-theme="hakimi"] .hakimi-lead-showcase .hakimi-poster-frame {
+  transform: rotate(-1.6deg);
+}
+
+[data-theme="hakimi"] .hakimi-poster-card[data-mount="tape"]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 54px;
+  height: 15px;
+  z-index: 30;
+  pointer-events: none;
+  background-color: var(--hakimi-tape);
+  border-inline: 1px dashed rgba(20, 18, 16, 0.18);
+  transform: translateX(-50%) rotate(-3deg);
+  backdrop-filter: blur(2px);
+}
+
+[data-theme="hakimi"] .hakimi-poster-card[data-mount="corners"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: -4px;
+  width: 22px;
+  height: 22px;
+  z-index: 30;
+  pointer-events: none;
+  background-color: var(--hakimi-cobalt);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[data-theme="hakimi"] .hakimi-poster-card[data-mount="corners"] .hakimi-poster-frame {
+  box-shadow: 7px 7px 0px var(--hakimi-ochre);
+}
+
+[data-theme="hakimi"] .hakimi-poster-frame {
+  border: 4px solid var(--hakimi-mat);
+  outline: 1.5px solid var(--hakimi-ink);
+  box-shadow: 7px 7px 0px var(--hakimi-cobalt);
+  transition: box-shadow 200ms ease;
+}
+
+[data-theme="hakimi"] .hakimi-poster-card:hover .hakimi-poster-frame {
+  box-shadow: 9px 9px 0px var(--accent);
+}
+
+[data-theme="hakimi"] .hakimi-poster-caption {
+  padding: 12px 2px 2px !important;
+  background: transparent;
+}
+
+[data-theme="hakimi"] .hakimi-poster-caption h2 {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* ── 5. 45° 旋转菱形朱赤封印 FAB ── */
+[data-theme="hakimi"] .hakimi-fab {
+  border-radius: 0 !important;
+  border: 2px solid var(--hakimi-ink) !important;
+  transform: rotate(45deg);
+  box-shadow: 5px 5px 0px var(--hakimi-cobalt) !important;
+}
+
+[data-theme="hakimi"] .hakimi-fab:hover {
+  transform: rotate(45deg) scale(1.04);
+  box-shadow: 7px 7px 0px var(--hakimi-ochre) !important;
+}
+
+[data-theme="hakimi"] .hakimi-fab:active {
+  transform: rotate(45deg) scale(0.95) !important;
+}
+
+[data-theme="hakimi"] .hakimi-fab-icon {
+  transform: rotate(-45deg);
+}
+
+/* ── 6. 详情页微倾双色撞色海报 & 日历手绘红圈标记 ── */
+[data-theme="hakimi"] .hakimi-hero-poster {
+  border-radius: 0 !important;
+  border: 3px solid var(--hakimi-mat) !important;
+  transform: rotate(-2deg);
+  box-shadow: -5px 5px 0px var(--hakimi-ochre), 6px 6px 0px var(--hakimi-cobalt) !important;
+}
+
+[data-theme="hakimi"] .hakimi-cal-day[data-has-cover="false"] {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="hakimi"] .hakimi-cal-day[data-has-cover="false"]:not([data-count="0"])::after {
+  content: "";
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 2.2px solid var(--accent);
+  border-radius: 54% 46% 49% 51% / 47% 53% 45% 55%;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+[data-theme="hakimi"] .hakimi-cal-day[data-has-cover="false"][data-count="1"]::after {
+  border-color: var(--hakimi-cobalt);
+}
+
+[data-theme="hakimi"] .hakimi-cal-day[data-has-cover="false"][data-selected="true"]::after {
+  background-color: var(--accent);
+  border-color: var(--hakimi-ink);
+  z-index: 0;
+}
+
+[data-theme="hakimi"] .hakimi-cal-day[data-has-cover="false"][data-selected="true"] {
+  color: #fffdf7 !important;
+}
+
+/* ── 7. 斜切倒角画册弹窗 & 利落几何控件 ── */
+[data-theme="hakimi"] button.rounded-2xl:not(.hakimi-fab),
+[data-theme="hakimi"] button.rounded-xl,
+[data-theme="hakimi"] a.rounded-xl,
+[data-theme="hakimi"] label.rounded-xl,
+[data-theme="hakimi"] input.rounded-xl,
+[data-theme="hakimi"] select.rounded-xl,
+[data-theme="hakimi"] select.rounded-lg,
+[data-theme="hakimi"] textarea.rounded-xl {
+  border-radius: 2px;
+}
+
+[data-theme="hakimi"] .pressable-tactile:not(.hakimi-fab) {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+[data-theme="hakimi"] ::selection {
+  background: var(--hakimi-ochre);
+  color: #141210;
+}
+
+/* ── 8. 异构多花样专属模块（拒绝复用单一模板，每块拥有独立物理隐喻） ── */
+
+/* 回顾 · 随机重温：明亮暖阳便签纸（底部锯齿撕边） */
+[data-theme="hakimi"] .hakimi-torn-note {
+  --note-ink: #1f1b14;
+  --note-muted: #6b5b3c;
+  --note-pill: rgba(161, 120, 22, 0.12);
+  --note-border: rgba(161, 120, 22, 0.24);
+  background: linear-gradient(180deg, #fffbe2 0%, #fff2b3 100%);
+  color: var(--note-ink);
+  transform: rotate(-0.8deg);
+  filter: drop-shadow(0 6px 12px rgba(20, 18, 16, 0.12));
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% 93%,
+    95% 97%, 90% 93%, 84% 98%, 78% 94%, 72% 99%, 65% 94%, 58% 98%,
+    51% 93%, 44% 98%, 37% 94%, 30% 99%, 23% 93%, 16% 98%, 9% 94%, 4% 98%, 0% 93%
+  );
+}
+
+[data-theme="hakimi"][data-mode="dark"] .hakimi-torn-note,
+[data-theme="hakimi"][data-mode="amoled"] .hakimi-torn-note {
+  --note-ink: var(--text-primary);
+  --note-muted: var(--text-secondary);
+  --note-pill: rgba(250, 204, 21, 0.13);
+  --note-border: rgba(250, 204, 21, 0.24);
+  background: color-mix(in srgb, #fde047 17%, var(--surface-elevated));
+  color: var(--note-ink);
+}
+
+/* 回顾 · 月度手账：克莱因蓝包豪斯展览海报块 */
+[data-theme="hakimi"] .hakimi-cobalt-poster {
+  box-shadow: 7px 7px 0px var(--hakimi-ochre);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+}
+
+/* 回顾 · 挂历纸页：顶部活页装订孔白卡纸 + 左下折角 */
+[data-theme="hakimi"] .hakimi-wall-calendar {
+  background-color: var(--surface-elevated);
+  border-top: 3px solid var(--hakimi-ink);
+  box-shadow: 6px 6px 0px rgba(20, 18, 16, 0.14);
+}
+
+/* 回顾 · 活跃热力图：精密制图蓝图尺带 */
+[data-theme="hakimi"] .hakimi-blueprint-strip {
+  background-color: var(--surface-card);
+  border-block: 1.5px solid var(--hakimi-cobalt);
+}
+
+[data-theme="hakimi"] .hakimi-ruler-ticks {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--hakimi-cobalt) 0 1px,
+    transparent 1px 8px
+  );
+}
+
+/* 发现 · 在线检索结果：双栏电报目录邮简卡（虚线邮票齿边 + 左朱赤边） */
+[data-theme="hakimi"] .hakimi-dispatch-card {
+  background-color: var(--surface-elevated);
+  border: 1px dashed var(--border-strong);
+  border-left: 4px solid var(--accent);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+[data-theme="hakimi"] .hakimi-dispatch-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0px var(--hakimi-cobalt);
+}
+
+/* 作品详情 · 专刊大画幅刊头与编年史轮次栏 */
+[data-theme="hakimi"] .hakimi-monograph-hero {
+  border-bottom: 2px solid var(--hakimi-ink);
+}
+
+[data-theme="hakimi"] .hakimi-chronicle-round {
+  background-color: var(--surface-card);
+  border-left: 4px solid var(--accent);
+  border-bottom: 1px dashed var(--border-strong);
+  transition: background-color 150ms ease;
+}
+
+[data-theme="hakimi"] .hakimi-chronicle-round:nth-of-type(even) {
+  border-left-color: var(--hakimi-cobalt);
+}
+
+[data-theme="hakimi"] .hakimi-chronicle-round:hover {
+  background-color: var(--surface-elevated);
+}
+
+/* 独立弹窗画册非对称倒角（已移除顶部红黄蓝斜纹短段） */
+.hakimi-modal-plate {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}

@@ -1,0 +1,24 @@
+{
+  "id": "builtin.deezer",
+  "name": "Deezer 音乐库",
+  "version": "1.0.0",
+  "description": "开放音乐专辑检索，欧美/电子/独立音乐丰富，提供正方形专辑封面与 Deezer 详情页溯源",
+  "supportedCategories": ["music"],
+  "allowedDomains": ["api.deezer.com", "cdn-images.dzcdn.net", "www.deezer.com"],
+  "timeoutMs": 8000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://api.deezer.com/search/album?q={{query}}&limit=12",
+      "listPath": "$.data",
+      "mapping": {
+        "externalId": "$.id",
+        "title": "$.title",
+        "creator": "$.artist.name",
+        "coverUrl": "$.cover_big || $.cover_medium",
+        "defaultCategoryHint": "music",
+        "sourceUrl": "$.link"
+      }
+    }
+  }
+}

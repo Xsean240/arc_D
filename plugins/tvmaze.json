@@ -1,0 +1,29 @@
+{
+  "id": "builtin.tvmaze",
+  "name": "TVMaze 剧集库",
+  "version": "1.0.0",
+  "description": "开放电视剧与番剧资料库，提供竖版海报、首播日期、简介与 TVMaze 溯源链接",
+  "supportedCategories": ["screen", "tv", "anime"],
+  "allowedDomains": ["api.tvmaze.com", "static.tvmaze.com", "www.tvmaze.com"],
+  "timeoutMs": 8000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://api.tvmaze.com/search/shows?q={{query}}",
+      "listPath": "$",
+      "mapping": {
+        "externalId": "$.show.id",
+        "title": "$.show.name",
+        "creator": "$.show.network.name || $.show.webChannel.name",
+        "coverUrl": "$.show.image.medium || $.show.image.original",
+        "releaseDate": "$.show.premiered",
+        "synopsis": "$.show.summary",
+        "rating": "$.show.rating.average",
+        "ratingScale": 10,
+        "popularity": "$.show.weight",
+        "defaultCategoryHint": "tv",
+        "sourceUrl": "$.show.url"
+      }
+    }
+  }
+}

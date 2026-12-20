@@ -1,0 +1,28 @@
+{
+  "id": "builtin.mangadex",
+  "name": "MangaDex 漫画库",
+  "version": "1.1.0",
+  "description": "全球开放漫画索引，支持多语种标题、高清封面、简介、发行年份与 MangaDex 详情页溯源",
+  "supportedCategories": ["comic"],
+  "allowedDomains": ["api.mangadex.org", "uploads.mangadex.org", "mangadex.org"],
+  "timeoutMs": 9000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://api.mangadex.org/manga?title={{query}}&limit=12&includes[]=cover_art&includes[]=author&includes[]=artist",
+      "listPath": "$.data",
+      "mapping": {
+        "externalId": "$.id",
+        "title": "$.attributes.title.zh || $.attributes.title.en || $.attributes.title.ja-ro || $.attributes.title.ja",
+        "originalTitle": "$.attributes.title.ja || $.attributes.title.ja-ro",
+        "creator": "$.relationships[type=author].attributes.name || $.relationships[type=artist].attributes.name",
+        "coverUrl": "$.relationships[type=cover_art].attributes.fileName",
+        "coverUrlTemplate": "https://uploads.mangadex.org/covers/{{externalId}}/{{coverValue}}.512.jpg",
+        "releaseDate": "$.attributes.year",
+        "synopsis": "$.attributes.description.zh || $.attributes.description.en",
+        "defaultCategoryHint": "comic",
+        "sourceUrlTemplate": "https://mangadex.org/title/{{externalId}}"
+      }
+    }
+  }
+}

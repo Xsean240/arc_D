@@ -1,0 +1,25 @@
+{
+  "id": "builtin.imdb",
+  "name": "IMDb 影视库",
+  "version": "1.0.0",
+  "description": "IMDb 全球影视与游戏资料索引，响应极快，含高分辨率海报、主演、年份与 IMDb 溯源链接",
+  "supportedCategories": ["screen", "movie", "tv", "game"],
+  "allowedDomains": ["v3.sg.media-imdb.com", "m.media-amazon.com", "www.imdb.com"],
+  "timeoutMs": 7000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://v3.sg.media-imdb.com/suggestion/x/{{query}}.json",
+      "listPath": "$.d",
+      "mapping": {
+        "externalId": "$.id",
+        "title": "$.l",
+        "creator": "$.s",
+        "coverUrl": "$.i.imageUrl",
+        "releaseDate": "$.y",
+        "categoryHint": "$.qid || $.q",
+        "sourceUrlTemplate": "https://www.imdb.com/title/{{externalId}}/"
+      }
+    }
+  }
+}

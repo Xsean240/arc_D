@@ -1,0 +1,26 @@
+{
+  "id": "builtin.itunes-music",
+  "name": "Apple Music 专辑",
+  "version": "1.0.0",
+  "description": "Apple 全球音乐专辑库，覆盖华语/日韩/欧美专辑，提供 600×600 正方形封面与 Apple Music 溯源链接",
+  "supportedCategories": ["music"],
+  "allowedDomains": ["itunes.apple.com", "music.apple.com", "mzstatic.com"],
+  "timeoutMs": 8000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://itunes.apple.com/search?term={{query}}&media=music&entity=album&country=hk&lang=zh_cn&limit=12",
+      "listPath": "$.results",
+      "mapping": {
+        "externalId": "$.collectionId",
+        "title": "$.collectionName",
+        "creator": "$.artistName",
+        "coverUrl": "$.artworkUrl100",
+        "releaseDate": "$.releaseDate",
+        "synopsis": "$.primaryGenreName",
+        "defaultCategoryHint": "music",
+        "sourceUrl": "$.collectionViewUrl"
+      }
+    }
+  }
+}

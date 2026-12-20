@@ -1,0 +1,27 @@
+{
+  "id": "builtin.gog",
+  "name": "GOG 游戏商店",
+  "version": "1.0.0",
+  "description": "GOG PC 游戏目录，原生返回简体中文游戏名、高清竖版封面与 GOG 中文商店页溯源",
+  "supportedCategories": ["game"],
+  "allowedDomains": ["catalog.gog.com", "images.gog-statics.com", "www.gog.com"],
+  "timeoutMs": 9000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://catalog.gog.com/v1/catalog?limit=12&query=like:{{query}}&locale=zh-Hans",
+      "listPath": "$.products",
+      "mapping": {
+        "externalId": "$.id",
+        "title": "$.title",
+        "creator": "$.developers.0 || $.publishers.0",
+        "coverUrl": "$.coverVertical || $.coverHorizontal",
+        "releaseDate": "$.releaseDate",
+        "rating": "$.reviewsRating",
+        "ratingScale": 50,
+        "defaultCategoryHint": "game",
+        "sourceUrl": "$.storeLink"
+      }
+    }
+  }
+}

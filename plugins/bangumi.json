@@ -1,0 +1,29 @@
+{
+  "id": "community.bangumi",
+  "name": "Bangumi 番组计划（ACGN 扩展源）",
+  "version": "1.1.0",
+  "description": "ACGN 动画/漫画/游戏/轻小说资料源（依赖上游 api.bgm.tv 连通性，可按需启用）",
+  "supportedCategories": ["screen", "anime", "comic", "game", "book", "movie", "tv"],
+  "allowedDomains": ["api.bgm.tv", "lain.bgm.tv", "bgm.tv"],
+  "timeoutMs": 9000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://api.bgm.tv/search/subject/{{query}}?responseGroup=medium&max_results=12",
+      "listPath": "$.list",
+      "mapping": {
+        "externalId": "$.id",
+        "title": "$.name_cn || $.name",
+        "originalTitle": "$.name",
+        "coverUrl": "$.images.large || $.images.common || $.images.medium",
+        "releaseDate": "$.air_date",
+        "synopsis": "$.summary",
+        "rating": "$.rating.score",
+        "ratingScale": 10,
+        "ratingCount": "$.rating.total",
+        "popularity": "$.collection.collect || $.rating.total",
+        "sourceUrlTemplate": "https://bgm.tv/subject/{{externalId}}"
+      }
+    }
+  }
+}

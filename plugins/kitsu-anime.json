@@ -1,0 +1,33 @@
+{
+  "id": "builtin.kitsu-anime",
+  "name": "Kitsu 动画库",
+  "version": "1.0.0",
+  "description": "开放动画资料库，提供竖版海报、日文原名、开播日期、简介与 Kitsu 详情页溯源",
+  "supportedCategories": ["screen", "anime"],
+  "allowedDomains": ["kitsu.io", "media.kitsu.app", "kitsu.app"],
+  "timeoutMs": 9000,
+  "headers": {
+    "Accept": "application/vnd.api+json"
+  },
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://kitsu.io/api/edge/anime?filter[text]={{query}}&page[limit]=12",
+      "listPath": "$.data",
+      "mapping": {
+        "externalId": "$.attributes.slug || $.id",
+        "title": "$.attributes.canonicalTitle",
+        "originalTitle": "$.attributes.titles.ja_jp || $.attributes.titles.en_jp",
+        "coverUrl": "$.attributes.posterImage.medium || $.attributes.posterImage.small",
+        "releaseDate": "$.attributes.startDate",
+        "synopsis": "$.attributes.synopsis",
+        "rating": "$.attributes.averageRating",
+        "ratingScale": 100,
+        "ratingCount": "$.attributes.userCount",
+        "popularity": "$.attributes.userCount",
+        "defaultCategoryHint": "anime",
+        "sourceUrlTemplate": "https://kitsu.app/anime/{{externalId}}"
+      }
+    }
+  }
+}

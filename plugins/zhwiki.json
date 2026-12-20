@@ -1,0 +1,23 @@
+{
+  "id": "builtin.zhwiki",
+  "name": "中文维基百科",
+  "version": "1.1.0",
+  "description": "跨品类中文百科检索，自动提取词条首图海报、摘要与维基词条溯源链接",
+  "supportedCategories": ["screen", "movie", "tv", "anime", "comic", "book", "music", "game", "performance"],
+  "allowedDomains": ["zh.wikipedia.org", "wikimedia.org"],
+  "timeoutMs": 8000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://zh.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=intitle:{{query}}&gsrlimit=10&prop=pageimages|extracts|info&piprop=thumbnail&pithumbsize=500&pilicense=any&exintro=1&explaintext=1&exchars=160&inprop=url&format=json&formatversion=2",
+      "listPath": "$.query.pages",
+      "mapping": {
+        "externalId": "$.pageid",
+        "title": "$.title",
+        "coverUrl": "$.thumbnail.source",
+        "synopsis": "$.extract",
+        "sourceUrl": "$.fullurl"
+      }
+    }
+  }
+}

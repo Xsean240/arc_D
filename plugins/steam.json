@@ -1,0 +1,31 @@
+{
+  "id": "builtin.steam",
+  "name": "Steam 商店",
+  "version": "1.1.0",
+  "description": "PC 游戏商店检索，支持简体中文名、高清竖版库封面回退与 Steam 商店页溯源链接",
+  "supportedCategories": ["game"],
+  "allowedDomains": ["store.steampowered.com", "steamstatic.com"],
+  "timeoutMs": 8000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://store.steampowered.com/api/storesearch/?term={{query}}&l=schinese&cc=cn",
+      "listPath": "$.items",
+      "mapping": {
+        "externalId": "$.id",
+        "title": "$.name",
+        "rating": "$.metascore",
+        "ratingScale": 100,
+        "coverUrl": "$.tiny_image",
+        "coverFallbacks": [
+          {
+            "path": "$.id",
+            "template": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{{coverValue}}/library_600x900.jpg"
+          }
+        ],
+        "defaultCategoryHint": "game",
+        "sourceUrlTemplate": "https://store.steampowered.com/app/{{externalId}}"
+      }
+    }
+  }
+}

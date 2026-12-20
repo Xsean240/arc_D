@@ -1,117 +1,103 @@
-# 技术架构与数据设计
+# A Record 系统架构与多端开发指南
 
-日期：2026-09-09。以下为拟定实施基线，尚未经过安装、构建或真实接口请求验证。既定范围内允许调整普通实现细节；主要技术路线变化须说明并确认。
+本文档定义「A Record」的整体技术架构、安全边界、多端适配策略以及在 Fedora Linux 下的开发与构建路径。
 
-## 运行结构
+## 1. 总体分层架构
 
-首期采用本机 Web 单体应用：浏览器界面 → 本机业务服务 → SQLite／附件目录；资料适配器按需请求外部服务。提供可理解的启动入口，默认只监听回环地址，不开放局域网或公网访问。
+应用采用 **Local-First（本地优先）+ 平台桥接解耦** 架构，保证同一套 React UI 可运行于 Android、Linux、Windows、未来网页端（PWA）及鸿蒙（ArkWeb）。
 
-无需外部服务器和数据库服务。程序目录与用户数据目录分离，升级不得替换用户数据。数据目录由本机配置确定并在设置中显示，避免将某位开发者的绝对路径写入程序。
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    React + TypeScript UI 层                      │
+│  Pages (Library / Review / Explore / More) + MD3 Theme System   │
+│  State: Zustand (UI/主题) + TanStack Query (本地异步数据缓存)      │
+├─────────────────────────────────────────────────────────────────┤
+│               Repository / Platform Adapter 抽象层               │
+│   ItemRepo | EntryRepo | CategoryRepo | ReviewRepo | MediaRepo  │
+│        ▲                                            ▲           │
+│        │ Tauri 2.0 (Android / Linux / Windows)      │ Web / Mock│
+│        ▼                                            ▼           │
+│  TauriAdapter (invoke + asset://)          WebAdapter (IndexedDB│
+│                                            / Dev Mock 内存预览)  │
+├─────────────────────────────────────────────────────────────────┤
+│                    Tauri 2.0 Rust Core 层                        │
+│  Commands -> Domain Services -> SQLite (WAL + FTS5) / Local FS  │
+│  Plugin Engine (声明式 JSON + 域名白名单 + 超时) | Zip 原子备份   │
+│  Image Pipeline (SHA-256 去重 + WebP 压缩 + 缩略图 + 孤儿回收)    │
+└─────────────────────────────────────────────────────────────────┘
+```
 
-浏览器持久化空间只用于恢复草稿，不作为私人记录的唯一存储位置。应用静态资源和默认字体尽量随应用提供，减少写作界面对第三方 CDN 的依赖。
+### 核心设计原则
 
-## 拟定技术栈
+1. **UI 与原生能力完全解耦**：前端页面与组件禁止直接调用 `@tauri-apps/api/core` 的 `invoke()`，所有读写统一经过 `src/services/repository.ts` 接口。这带来两个直接收益：
+   - 浏览器中可直接用 `WebMockAdapter` 运行和调试 UI（无需每次启动安卓模拟器）。
+   - 未来适配网页端或鸿蒙 ArkWeb 时，只需新增对应 Adapter 实现。
+2. **数据不变量下沉到 Rust 事务层**：诸如“轮次变更重算聚合评分/次数”、“分类模式锁定”、“图片引用计数维护”、“双向关联 `inline/manual` 分离同步”、“拼音 `sort_key` 更新”等全部在 Rust 端通过 SQLite 事务保证原子性，避免前端状态不同步造成脏数据。
+3. **流畅度保障**：
+   - 列表页使用虚拟滚动与本地压缩缩略图（通过 Tauri 协议流式加载，禁止把大批原图转 Base64 塞入 JS 堆）。
+   - 图片压缩、缩略图生成、Zip 打包、全文检索均在 Rust 后台线程池执行，不阻塞 UI 主线程。
 
-| 层次 | 选择 | 说明 |
-| --- | --- | --- |
-| 语言 | TypeScript | 前后端统一数据类型，边界仍做运行时校验 |
-| 应用 | Next.js + React | 页面和本机服务端接口置于同一项目 |
-| 数据访问 | Prisma + SQLite | 版本化迁移，本机文件数据库 |
-| 编辑器 | Tiptap | 按需使用可本地运行的编辑能力，不依赖收费云编辑服务 |
-| 附件 | 本地文件目录 | 数据库存相对引用、媒体类型及校验值 |
-| 样式 | CSS 变量和可复用组件 | 主题、密度、排版可调整，避免重复 UI 体系 |
+## 2. 安全设计边界
 
-脚手架阶段选择互相兼容的受支持版本并固定锁文件，记录实际运行环境。不得直接把“最新版”当成已验证组合。当前 Windows 工作环境优先验证；其他平台需单独验证文件路径和启动方式。
+1. **Tauri 2 Capabilities 最小权限**：仅授予应用所需插件权限，开启严格 CSP（Content Security Policy），禁止加载任意远程未授权脚本。
+2. **数据源插件安全**：
+   - 首选**纯声明式 JSON 规则**，由 Rust 引擎解析执行，无代码注入风险。
+   - 每个插件必须显式声明 `allowed_domains`，Rust HTTP 客户端强制校请求目标域名并禁止跨域名重定向绕过。
+   - 后续若扩展脚本解析，运行于无文件/数据库访问权限的独立沙箱中，只接收响应文本并返回标准化 JSON。
+3. **文件与存储安全**：
+   - 媒体文件按内容 `SHA-256` 命名，杜绝路径穿越（`../`）和重名覆盖。
+   - 本地备份包内置 `schema_version` 与文件清单校验和，恢复时在独立临时目录校验并迁移后再原子替换，失败可自动回滚。
+4. **导出长图保护**：
+   - 封面图统一先落盘本地再参与渲染，规避 WebView Canvas 跨域污染。
+   - 限制安全导出宽度与缩放倍率（如宽度 `750px` / `2x`），检测高度超出移动端 Canvas 安全上限时提示分页导出或切换金句摘要模式。
 
-## 模块边界
+## 3. 前端信息架构与导航
 
-| 模块 | 职责 |
-| --- | --- |
-| library | 作品、收藏状态、分类及本地查询 |
-| journal | 观看记录、观后感、保存版本、回收站 |
-| editor | 富文本编辑、结构校验、内容展示与纯文本派生 |
-| metadata | 搜索、作品匹配、字段出处、缓存和人工覆盖 |
-| providers | 各资料源的请求与标准化转换 |
-| backup | 备份格式、校验、预览、冲突处理和恢复 |
-| storage | 数据库、附件、安全路径访问 |
-| settings | 主题、默认排版、本机配置 |
+采用克制的 4 Tab 底部导航（参考《Mihon》）：
 
-模块是项目内代码边界，不是独立服务。首期不建设第三方插件安装与执行平台。
+| Tab | 路由 | 核心职责 |
+|---|---|---|
+| 藏品库 | `/library` | 顶部自定义分类栏 + 状态/标签筛选 + 排序 + 网格/列表视图 + 快捷 `+` 录入 |
+| 回顾 | `/review` | 顶部随机重温卡片 + 主体日历视图（按本地发生日期）+ 右上角月度统计报表 |
+| 发现 | `/explore` | 聚合搜索（库内 + 已启用插件源）+ 热门榜单 + 一键加入想看 / 录入查重 |
+| 更多 | `/more` | 数据源插件管理、外观/主题/背景自定义、分类与标签管理、本地备份与导出 |
 
-## 数据对象
+## 4. Fedora Linux 多端开发影响评估与环境配置
 
-| 对象 | 主要字段或规则 |
-| --- | --- |
-| Work | 内部 UUID、电影／剧集类型、基本字段、时间戳、回收站状态 |
-| ExternalReference | 作品 ID、来源、来源内类型、外部 ID、链接；来源＋类型＋外部 ID 唯一 |
-| MetadataSnapshot | 来源字段值、语言、获取与过期时间、出处与许可元信息 |
-| WorkOverride | 用户主动修正的字段；支持移除覆盖并恢复来源值 |
-| LibraryEntry | 作品 ID、想看／在看／已看／搁置状态、可选总体个人评分、加入时间 |
-| Viewing | 内部 UUID、作品 ID、观看日期或空值、备注、时间戳 |
-| Review | 内部 UUID、作品 ID、可选观看 ID、标题、正文 JSON、结构版本、纯文本、可选评分、剧透标记、修订号、时间戳、回收站状态 |
-| Category / WorkCategory | 名称、颜色、排序及作品多对多关系 |
-| Attachment | UUID、相对路径、媒体类型、大小、校验值及关联信息 |
-| Preferences | 外观和编辑偏好；不包含默认导出范围外的凭据 |
+### 对多端开发的实际影响
 
-观看日期按日历日期保存，创建／修改时间按 UTC 时间戳保存并在界面本地化。引用外部日期应保留精度与地区语义，不将缺失值变成今天。
+- **Linux 桌面端（原生）**：Fedora 44 拥有极新的内核与软件包，本地运行 `tauri dev` 和打包 `.rpm` / `AppImage` 体验最佳。
+- **Android 端（首发目标）**：**完全无负面影响，且体验极佳**。Linux 下 Android 模拟器支持 KVM 原生硬件加速，ADB 真机调试和 Gradle/NDK 构建均原生支持。
+- **Web 端（后期）**：纯 Vite + React 构建，与操作系统无关。
+- **Windows 端（后期）**：无需切换系统。推荐通过 GitHub Actions 的 `windows-latest` runner 自动构建 `.msi` / `.exe` 安装包（也支持 Linux 交叉编译，但 CI 打包最稳妥）。
+- **鸿蒙（HarmonyOS NEXT，后期）**：DevEco Studio 官方仅提供 Windows/macOS 客户端，但本项目 90%+ 代码为 Web 前端，平时仍在 Fedora 开发；后期仅在打包 ArkWeb 壳时借助 Windows 虚拟机或 CI 即可。
 
-片库总体评分和某次文章的评分含义分别展示，不自动相互覆盖。UUID 在备份恢复中保留；重复作品和重复记录分别判断。
+### Fedora 44 环境安装清单（首次配置）
 
-## 编辑与保存
+当前环境已安装 `Node v24`、`pnpm 11`、`OpenJDK 25`。若要启用 Tauri 2.0 桌面与安卓构建，执行以下准备即可：
 
-正文 JSON 是富文本事实来源，纯文本是可重建搜索数据，HTML 为受约束的展示输出。字体值通过允许的配置表达，不接受任意 HTML 或任意样式注入。插图引用附件 ID，不在正文内嵌大量 Base64 文件。
+```bash
+# 1. 安装 Tauri 2 Linux 系统依赖
+sudo dnf install -y \
+  webkit2gtk4.1-devel openssl-devel curl wget file \
+  libappindicator-gtk3-devel librsvg2-devel gtk3-devel \
+  gcc gcc-c++ pkg-config
 
-自动保存采用适度延迟合并，正确处理中文输入法组合输入；保存请求携带预期修订号。服务端用条件更新检测冲突，避免较旧请求覆盖较新内容。出现冲突时保留本机版本并提示比较／另存，首期不实现实时协作合并。
+# 2. 安装 Rust 工具链（rustup）
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
 
-本机草稿应包含记录 ID、基准修订号与编辑时间。数据库确认保存后才显示“已保存”；关闭或切换时如有未持久化内容，应提示并尽力保留草稿。不能承诺浏览器异常退出时绝对不丢失最后一个输入事件。
+# 3. 添加 Android 交叉编译目标（首发安卓必需）
+rustup target add \
+  aarch64-linux-android \
+  armv7-linux-androideabi \
+  i686-linux-android \
+  x86_64-linux-android
 
-## 外部资料源
-
-默认源尚未最终确定。优先评估 Wikidata 的结构化信息和维基百科的条目资料；TMDB 作为用户自备凭据的可选补充。百度百科、豆瓣等先支持链接和手动补录，不默认实现网页抓取。
-
-统一适配器提供搜索、详情和能力声明。来源不支持某字段时返回缺失，不伪造统一能力。服务端负责超时、适度重试、限流处理、响应校验和来源缓存。首期不引入独立任务队列。
-
-优先根据稳定外部映射匹配作品；名称、年份、类型和导演仅作候选判断，存在歧义时由用户确认。字段显示顺序为人工覆盖、用户选定来源、其他可用来源；保留出处，不盲目合并评分。
-
-实施前选取约 20 个电影／剧集样本，包含中文、同名、冷门和资料缺失作品。在实际使用网络下记录访问情况、中文覆盖、匹配与图片情况。当前只核对了文档，未进行这些请求测试。
-
-Wikidata 的结构化数据许可不自动适用于维基百科正文或所有图片。按来源分别保存署名和许可信息，允许缓存与备份的范围依条款处理。即使外部缓存需要清理，也不删除用户的正文、人工输入和私人附件。
-
-凭据只在用户本机服务端使用，不编译进前端，不分发共用开发者 Key，不默认纳入备份。日志不记录私人正文、凭据或完整导入包。
-
-## 完整备份格式
-
-拟采用带扩展名说明的 ZIP 包，内部包含：
-
-- `manifest.json`：备份格式版本、应用版本、导出时间、导出类型和文件校验清单。
-- `data.json`：作品、观看、文章、分类、关系、可迁移设置及各自结构版本。
-- `attachments/`：正文引用的用户附件，以及来源规则允许导出的缓存图片。
-- `sources.json`：外部链接、出处、许可及未包含的受限缓存说明。
-
-不依赖直接复制正在写入的 SQLite 文件作为跨版本交换格式。导出需获取一致的数据快照，确保数据与附件引用对应。API Key、机器绝对路径、临时草稿和诊断日志不默认导出。
-
-导入顺序：文件大小和解压限制 → 路径与格式安全检查 → 校验值、版本、引用关系检查 → 预览 → 冲突选择 → 原数据备份 → 暂存附件 → 事务写入和可恢复的附件落盘 → 结果报告。
-
-拒绝路径穿越、不安全链接、超限压缩包和未知未来版本。附件失败时回滚或恢复到导入前状态，并清理仅属于本次导入的暂存文件。原子性策略需通过故障测试验证，不能只依赖数据库事务假定文件写入也原子化。
-
-首期默认合并导入：同 UUID 内容一致则跳过，冲突则提示保留本机或另存副本；不依据修改时间静默覆盖。不提供无提示的整库替换。导入空白实例应能恢复私人数据和关系。
-
-Markdown 导出用于阅读，可能丢失字体、颜色等格式；不得表述为完整恢复格式。
-
-## 本机访问安全
-
-本机服务仍应限制来源和写操作，防止外部网页向本机发起未授权写入；校验 Host／Origin 并使用适当的请求保护。不把任意传入 URL 当成抓取目标，资料请求限制在已配置来源。附件访问只能落在受控数据目录内。
-
-## 参考文档
-
-以下为 2026-09-09 方案讨论中参考的官方资料，开发时再次核对适用版本及条款：
-
-- Next.js：https://nextjs.org/docs/app
-- Prisma：https://docs.prisma.io/docs/orm/core-concepts/supported-databases/postgresql （支持数据库概览；实施时核对 SQLite 对应版本文档）
-- Tiptap 存取：https://tiptap.dev/docs/guides/output-json-html
-- Tiptap 字体：https://tiptap.dev/docs/editor/extensions/functionality/fontfamily
-- Wikidata：https://www.wikidata.org/wiki/Wikidata:Data_access
-- MediaWiki：https://www.mediawiki.org/wiki/API:REST_API/Reference/en
-- TMDB：https://developer.themoviedb.org/docs/faq
-
-文档核实不等于接口连通性、依赖兼容性或授权配置已完成。
+# 4. Android SDK / NDK（建议安装 Android Studio 或命令行 sdkmanager）
+# 注意：Fedora 44 仓库默认提供 OpenJDK 25（已移除 java-21-openjdk-devel）；
+# 构建安卓时可直接复用 Android Studio 自带的 JBR，或通过 SDKMAN 按需安装 JDK 21：
+# export JAVA_HOME=$HOME/.sdkman/candidates/java/current
+# export ANDROID_HOME=$HOME/Android/Sdk
+# export NDK_HOME=$ANDROID_HOME/ndk/<installed-ndk-version>
+```

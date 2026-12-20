@@ -1,0 +1,26 @@
+{
+  "id": "builtin.itunes-movies",
+  "name": "Apple iTunes 影视",
+  "version": "1.0.0",
+  "description": "全球 CDN 电影元数据，提供导演、上映时间、简介、封面与 Apple 商店溯源链接",
+  "supportedCategories": ["screen", "movie"],
+  "allowedDomains": ["itunes.apple.com", "mzstatic.com"],
+  "timeoutMs": 8000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://itunes.apple.com/search?term={{query}}&media=movie&country=hk&lang=zh_cn&limit=12",
+      "listPath": "$.results",
+      "mapping": {
+        "externalId": "$.trackId",
+        "title": "$.trackName",
+        "creator": "$.artistName",
+        "coverUrl": "$.artworkUrl100",
+        "releaseDate": "$.releaseDate",
+        "synopsis": "$.longDescription || $.shortDescription",
+        "defaultCategoryHint": "movie",
+        "sourceUrl": "$.trackViewUrl"
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "builtin.openlibrary",
+  "name": "Open Library 开放图书库",
+  "version": "1.1.0",
+  "description": "开放图书目录，支持多级封面规则回退（cover_i -> olid）、作者、年份与图书详情页溯源",
+  "supportedCategories": ["book", "comic"],
+  "allowedDomains": ["openlibrary.org", "covers.openlibrary.org"],
+  "timeoutMs": 9000,
+  "endpoints": {
+    "search": {
+      "method": "GET",
+      "url": "https://openlibrary.org/search.json?q={{query}}&fields=key,title,author_name,publisher,cover_i,cover_edition_key,first_publish_year,edition_count,ratings_average,ratings_count&limit=12",
+      "listPath": "$.docs",
+      "mapping": {
+        "externalId": "$.key",
+        "title": "$.title",
+        "creator": "$.author_name.0 || $.publisher.0",
+        "coverUrl": "$.cover_i",
+        "coverUrlTemplate": "https://covers.openlibrary.org/b/id/{{coverValue}}-L.jpg",
+        "coverFallbacks": [
+          {
+            "path": "$.cover_edition_key",
+            "template": "https://covers.openlibrary.org/b/olid/{{coverValue}}-L.jpg"
+          }
+        ],
+        "releaseDate": "$.first_publish_year",
+        "rating": "$.ratings_average",
+        "ratingScale": 5,
+        "ratingCount": "$.ratings_count",
+        "popularity": "$.edition_count || $.ratings_count",
+        "defaultCategoryHint": "book",
+        "sourceUrlTemplate": "https://openlibrary.org{{externalId}}"
+      }
+    }
+  }
+}

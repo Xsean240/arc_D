@@ -1,15 +1,19 @@
+# Dependencies
 node_modules/
-.next/
-out/
-.local-data/
-.test-data/
-test-results/
-playwright-report/
-*.tsbuildinfo
-.env*
-!.env.example
-*.db
-*.db-journal
-*.db-shm
-*.db-wal
-src/generated/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-ssr/
+src-tauri/target/
+src-tauri/gen/
+
+# Local env & OS files
+.env
+.env.local
+.DS_Store
+*.log
+*.arecord.zip
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
