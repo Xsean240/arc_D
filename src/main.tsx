@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/index.css';
 import './styles/hakimi.css';
+import './styles/glitch.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

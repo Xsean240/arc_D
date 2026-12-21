@@ -46,7 +46,10 @@ export function StatusSelectPill({ value, onChange, disabled = false, fullWidth 
   });
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
+  const isSharp = isHakimi || isGlitch;
   const current = STATUS_ITEMS.find((item) => item.id === value) ?? STATUS_ITEMS[0];
   const CurrentIcon = current.Icon;
 
@@ -102,7 +105,7 @@ export function StatusSelectPill({ value, onChange, disabled = false, fullWidth 
   };
 
   return (
-    <div className={`relative ${fullWidth ? 'w-full' : 'inline-block max-w-full'}`}>
+    <div className={`relative ${fullWidth ? 'w-full' : 'block w-full max-w-full sm:inline-block sm:w-auto'}`}>
       <button
         ref={btnRef}
         type="button"
@@ -110,17 +113,20 @@ export function StatusSelectPill({ value, onChange, disabled = false, fullWidth 
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`pressable flex items-center justify-between gap-3 border px-3 py-2 text-left disabled:opacity-50 ${
-          fullWidth ? 'w-full' : 'min-w-[235px]'
-        } ${isHakimi ? 'rounded-none' : 'rounded-2xl'} ${justChanged ? 'animate-status-pop' : ''}`}
+        className={`pressable flex max-w-full items-center justify-between gap-2 border px-2.5 py-2 text-left disabled:opacity-50 sm:gap-3 sm:px-3 ${
+          fullWidth ? 'w-full' : 'w-full sm:w-auto sm:min-w-[235px]'
+        } ${isSharp ? 'rounded-none' : 'rounded-2xl'} ${justChanged ? 'animate-status-pop' : ''}`}
         style={{
           backgroundColor: current.softBg,
-          borderColor: open ? current.color : 'var(--border-subtle)',
+          borderColor: open ? current.color : isGlitch ? 'var(--border-strong)' : 'var(--border-subtle)',
+          clipPath: isGlitch
+            ? 'polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%)'
+            : undefined,
         }}
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center ${isHakimi ? 'rounded-none' : 'rounded-xl'}`}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center ${isSharp ? 'rounded-none' : 'rounded-xl'}`}
             style={{ backgroundColor: 'var(--surface-elevated)', color: current.color }}
           >
             <CurrentIcon weight="duotone" className="h-4 w-4" />
@@ -136,10 +142,12 @@ export function StatusSelectPill({ value, onChange, disabled = false, fullWidth 
           </span>
         </span>
         <span
-          className={`inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[11px] font-medium ${isHakimi ? 'rounded-none' : 'rounded-lg'}`}
-          style={{ backgroundColor: 'var(--surface-elevated)', color: 'var(--text-secondary)' }}
+          className={`inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[11px] font-medium ${
+            isSharp ? 'rounded-none' : 'rounded-lg'
+          } ${isGlitch ? 'font-mono' : ''}`}
+          style={{ backgroundColor: 'var(--surface-elevated)', color: isGlitch ? 'var(--glitch-cyan)' : 'var(--text-secondary)' }}
         >
-          <span>更改</span>
+          <span>{isGlitch ? 'MODE' : '更改'}</span>
           <CaretUpDown weight="bold" className="h-3 w-3" />
         </span>
       </button>
@@ -152,14 +160,14 @@ export function StatusSelectPill({ value, onChange, disabled = false, fullWidth 
             role="listbox"
             aria-label="选择作品状态"
             className={`animate-popover-enter fixed z-[65] flex flex-col gap-0.5 border p-1.5 ${
-              isHakimi ? 'rounded-none border-2' : 'rounded-2xl'
+              isSharp ? 'rounded-none border-2' : 'rounded-2xl'
             }`}
             style={{
               top: `${menuPos.top}px`,
               left: `${menuPos.left}px`,
               width: `${menuPos.width}px`,
               backgroundColor: 'var(--surface-elevated)',
-              borderColor: isHakimi ? 'var(--border-strong)' : 'var(--border-subtle)',
+              borderColor: isGlitch ? 'var(--glitch-cyan)' : isHakimi ? 'var(--border-strong)' : 'var(--border-subtle)',
               boxShadow: 'var(--shadow-float)',
             }}
           >
@@ -174,7 +182,7 @@ export function StatusSelectPill({ value, onChange, disabled = false, fullWidth 
                   aria-selected={active}
                   onClick={() => handleSelect(opt.id)}
                   className={`flex w-full items-center justify-between gap-2.5 px-2.5 py-2 text-left transition-colors ${
-                    isHakimi ? 'rounded-none' : 'rounded-xl'
+                    isSharp ? 'rounded-none' : 'rounded-xl'
                   }`}
                   style={{
                     backgroundColor: active ? opt.softBg : 'transparent',

@@ -221,37 +221,60 @@ pub fn set_item_cover_db(
     Ok(())
 }
 
+fn resolve_asset_for_ipc(mut asset: MediaAsset, media_dir: &Path) -> MediaAsset {
+    let orig = Path::new(&asset.file_path);
+    if orig.is_relative() {
+        asset.file_path = media_dir.join(orig).to_string_lossy().to_string();
+    }
+    let thumb = Path::new(&asset.thumb_path);
+    if thumb.is_relative() {
+        asset.thumb_path = media_dir.join(thumb).to_string_lossy().to_string();
+    }
+    asset
+}
+
+/// 精确校准所有媒体资源的实时引用计数（条目封面 + 记录内嵌图片），防止级联删除或导入导致计数漂移
+pub fn recompute_all_media_ref_counts(tx: &Connection) -> AppResult<()> {
+    tx.execute(
+        "UPDATE media_assets
+         SET ref_count =
+           (SELECT COUNT(1) FROM items WHERE cover_asset_id = media_assets.id) +
+           (SELECT COUNT(1) FROM entry_media WHERE asset_id = media_assets.id)",
+        [],
+    )?;
+    Ok(())
+}
+
 pub fn sync_entry_media_db(
     conn: &mut Connection,
     entry_id: &str,
     asset_ids: &[String],
 ) -> AppResult<()> {
     let tx = conn.transaction()?;
-    let mut stmt = tx.prepare("SELECT asset_id FROM entry_media WHERE entry_id = ?1")?;
-    let old_ids: Vec<String> = stmt
-        .query_map(params![entry_id], |r| r.get(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    drop(stmt);
-
-    for old_id in &old_ids {
-        tx.execute(
-            "UPDATE media_assets SET ref_count = MAX(0, ref_count - 1) WHERE id = ?1",
-            params![old_id],
-        )?;
-    }
     tx.execute("DELETE FROM entry_media WHERE entry_id = ?1", params![entry_id])?;
 
-    for (idx, aid) in asset_ids.iter().enumerate() {
-        tx.execute(
-            "INSERT OR IGNORE INTO entry_media (entry_id, asset_id, sort_order) VALUES (?1, ?2, ?3)",
-            params![entry_id, aid, idx as i64],
+    let mut seen = std::collections::HashSet::new();
+    let mut sort_idx = 0i64;
+    for aid in asset_ids {
+        let trimmed = aid.trim();
+        if trimmed.is_empty() || !seen.insert(trimmed.to_string()) {
+            continue;
+        }
+        let exists: i64 = tx.query_row(
+            "SELECT COUNT(1) FROM media_assets WHERE id = ?1",
+            params![trimmed],
+            |r| r.get(0),
         )?;
-        tx.execute(
-            "UPDATE media_assets SET ref_count = ref_count + 1 WHERE id = ?1",
-            params![aid],
-        )?;
+        if exists > 0 {
+            tx.execute(
+                "INSERT OR IGNORE INTO entry_media (entry_id, asset_id, sort_order) VALUES (?1, ?2, ?3)",
+                params![entry_id, trimmed, sort_idx],
+            )?;
+            sort_idx += 1;
+        }
     }
 
+    recompute_all_media_ref_counts(&tx)?;
     tx.commit()?;
     Ok(())
 }
@@ -261,6 +284,7 @@ pub fn cleanup_orphan_media_db(
     media_dir: &Path,
 ) -> AppResult<OrphanCleanupResult> {
     let tx = conn.transaction()?;
+    recompute_all_media_ref_counts(&tx)?;
     let mut stmt = tx.prepare(
         "SELECT id, file_path, thumb_path, size_bytes FROM media_assets WHERE ref_count = 0",
     )?;
@@ -301,7 +325,8 @@ pub fn import_image_base64(
         .decode(payload.trim())
         .map_err(|_| AppError::Validation("无效的 Base64 图片数据".into()))?;
     let mut conn = state.conn.lock().map_err(|_| AppError::Conflict("数据库锁异常".into()))?;
-    import_image_bytes_db(&mut conn, &state.media_dir, &raw, &compression_mode)
+    let asset = import_image_bytes_db(&mut conn, &state.media_dir, &raw, &compression_mode)?;
+    Ok(resolve_asset_for_ipc(asset, &state.media_dir))
 }
 
 #[tauri::command]
@@ -338,7 +363,7 @@ pub fn list_entry_media(state: State<'_, DbState>, entry_id: String) -> AppResul
     let rows = stmt.query_map(params![entry_id], row_to_asset)?;
     let mut out = Vec::new();
     for row in rows {
-        out.push(row?);
+        out.push(resolve_asset_for_ipc(row?, &state.media_dir));
     }
     Ok(out)
 }
@@ -346,14 +371,16 @@ pub fn list_entry_media(state: State<'_, DbState>, entry_id: String) -> AppResul
 #[tauri::command]
 pub fn get_media_asset(state: State<'_, DbState>, asset_id: String) -> AppResult<MediaAsset> {
     let conn = state.conn.lock().map_err(|_| AppError::Conflict("数据库锁异常".into()))?;
-    conn.query_row(
-        "SELECT id, sha256, mime_type, compression_mode, file_path, thumb_path,
-                width, height, size_bytes, ref_count, created_at
-         FROM media_assets WHERE id = ?1",
-        params![asset_id],
-        row_to_asset,
-    )
-    .map_err(|_| AppError::NotFound("媒体资源不存在".into()))
+    let asset = conn
+        .query_row(
+            "SELECT id, sha256, mime_type, compression_mode, file_path, thumb_path,
+                    width, height, size_bytes, ref_count, created_at
+             FROM media_assets WHERE id = ?1",
+            params![asset_id],
+            row_to_asset,
+        )
+        .map_err(|_| AppError::NotFound("媒体资源不存在".into()))?;
+    Ok(resolve_asset_for_ipc(asset, &state.media_dir))
 }
 
 #[tauri::command]

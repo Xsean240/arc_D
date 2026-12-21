@@ -438,6 +438,15 @@ pub fn update_entry_db(conn: &mut Connection, input: UpdateEntryInput) -> AppRes
                      WHERE id = ?6",
                     params![trimmed, sort_key, norm, content_plain, now, existing.item_id],
                 )?;
+                tx.execute(
+                    "DELETE FROM search_fts WHERE entity_type = 'item' AND entity_id = ?1",
+                    params![existing.item_id],
+                )?;
+                tx.execute(
+                    "INSERT INTO search_fts (entity_type, entity_id, item_id, title, body)
+                     VALUES ('item', ?1, ?1, ?2, ?3)",
+                    params![existing.item_id, trimmed, content_plain],
+                )?;
             }
         }
     }
@@ -466,6 +475,7 @@ pub fn delete_entry_db(conn: &mut Connection, id: &str) -> AppResult<()> {
     )?;
     tx.execute("DELETE FROM entries WHERE id = ?1", params![id])?;
 
+    crate::commands::media::recompute_all_media_ref_counts(&tx)?;
     recompute_item_aggregates(&tx, &existing.item_id, &now)?;
     tx.commit()?;
     Ok(())

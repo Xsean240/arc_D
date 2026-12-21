@@ -25,6 +25,84 @@ export function BottomNav() {
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const themePreset = useAppStore((s) => s.themePreset);
   const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
+
+  if (isGlitch) {
+    return (
+      <nav
+        aria-label="主导航"
+        className="glitch-nav fixed inset-x-0 bottom-0 z-30 flex items-center justify-around px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:static md:h-full md:w-[132px] md:flex-col md:items-stretch md:justify-start md:gap-2 md:px-2 md:py-6"
+      >
+        {/* 桌面端磁带磁头双色错位徽标 */}
+        <div className="mb-5 hidden flex-col items-start pl-2 md:flex">
+          <div className="relative h-11 w-14">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-1 translate-y-1"
+              style={{ backgroundColor: 'var(--glitch-magenta)' }}
+            />
+            <div
+              className="relative flex h-full w-full items-center justify-center border font-mono text-sm font-black tracking-tighter"
+              style={{
+                backgroundColor: 'var(--surface-elevated)',
+                borderColor: 'var(--glitch-cyan)',
+                color: 'var(--glitch-cyan)',
+              }}
+              title="A Record · 错帧信号"
+            >
+              TAPE·A
+            </div>
+          </div>
+          <div
+            className="mt-2 font-mono text-[9px] font-bold tracking-[0.2em] uppercase"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            SYNC // 60Hz
+          </div>
+        </div>
+
+        {TABS.map(({ id, num, en, label, icon: Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => setActiveTab(id)}
+              className={`glitch-nav-ch group relative flex min-w-[66px] flex-col items-center gap-0.5 px-2.5 py-1.5 text-left md:w-full md:flex-row md:items-baseline md:gap-2 md:px-3 md:py-2.5 ${
+                active ? 'is-active' : ''
+              }`}
+            >
+              <span className="glitch-nav-num hidden font-mono text-[10px] font-black md:inline">
+                CH{num}
+              </span>
+              <Icon weight={active ? 'fill' : 'duotone'} className="h-5 w-5 md:hidden" />
+              <span className="flex flex-col leading-tight">
+                <span className="text-xs font-bold tracking-wide md:text-[13px]">{label}</span>
+                <span className="hidden font-mono text-[8px] tracking-[0.16em] opacity-70 md:inline">
+                  {en}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+
+        <div aria-hidden="true" className="mt-auto hidden flex-col items-start gap-1.5 pl-2.5 pt-6 md:flex">
+          <div className="flex items-center gap-1">
+            <span className="h-1.5 w-3" style={{ backgroundColor: 'var(--glitch-cyan)' }} />
+            <span className="h-1.5 w-2" style={{ backgroundColor: 'var(--glitch-magenta)' }} />
+            <span className="h-1.5 w-1.5" style={{ backgroundColor: 'var(--glitch-acid-bg)' }} />
+          </div>
+          <span
+            className="font-mono text-[8px] font-bold tracking-[0.2em] uppercase opacity-65"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            VHS · GLITCH
+          </span>
+        </div>
+      </nav>
+    );
+  }
 
   if (isHakimi) {
     return (

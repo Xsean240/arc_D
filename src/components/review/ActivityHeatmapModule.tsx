@@ -59,7 +59,9 @@ export function ActivityHeatmapModule({
   onJumpToDay,
 }: ActivityHeatmapModuleProps) {
   const [hoveredCell, setHoveredCell] = useState<{ dateStr: string; count: number } | null>(null);
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
 
   const { weeksGrid, monthHeaderByCol, totalCount, activeDays } = useMemo(() => {
     const [y, m] = yearMonth.split('-').map(Number);
@@ -122,13 +124,25 @@ export function ActivityHeatmapModule({
       className={
         isHakimi
           ? 'hakimi-blueprint-strip relative overflow-hidden p-5 pt-6'
-          : 'elevated-card rounded-3xl p-5'
+          : isGlitch
+            ? 'elevated-card relative overflow-hidden p-5 pt-6'
+            : 'elevated-card rounded-3xl p-5'
       }
     >
       {isHakimi && (
         <span
           aria-hidden="true"
           className="hakimi-ruler-ticks pointer-events-none absolute inset-x-0 top-0 h-2.5 opacity-45"
+        />
+      )}
+      {isGlitch && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-2 opacity-55"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, var(--glitch-cyan) 0 1px, transparent 1px 6px, var(--glitch-magenta) 6px 7px, transparent 7px 24px)',
+          }}
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -203,13 +217,17 @@ export function ActivityHeatmapModule({
                       onMouseLeave={() => setHoveredCell(null)}
                       title={`${cell.dateStr} · ${cell.count > 0 ? `${cell.count} 条记录` : '无记录'}`}
                       aria-label={`${cell.dateStr} ${cell.count} 条记录`}
-                      className="h-[11px] w-[11px] rounded-[2px] transition-opacity hover:opacity-80"
+                      className={`h-[11px] w-[11px] transition-opacity hover:opacity-80 ${
+                        isGlitch ? 'rounded-none' : 'rounded-[2px]'
+                      }`}
                       style={{
                         backgroundColor: heatBg(cell.count),
                         boxShadow:
                           cell.count === 0
                             ? 'inset 0 0 0 1px rgba(128, 128, 128, 0.14)'
-                            : undefined,
+                            : isGlitch && cell.count >= 4
+                              ? '0 0 6px var(--glitch-magenta)'
+                              : undefined,
                         outline: isSelected ? '1.5px solid var(--text-primary)' : undefined,
                         outlineOffset: isSelected ? '1px' : undefined,
                       }}

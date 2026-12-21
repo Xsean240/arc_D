@@ -248,7 +248,7 @@ export function ReviewPage() {
   const hasTwoColumns = leftModules.length > 0 && rightModules.length > 0;
 
   return (
-    <div className="animate-page-enter flex h-full flex-col overflow-y-auto px-4 py-5 pb-28 md:px-6 md:pb-8">
+    <div className="safe-page-pt safe-page-pb animate-page-enter flex h-full flex-col overflow-y-auto px-4 md:px-6">
       <div className="mx-auto w-full max-w-5xl">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-semibold tracking-tight">回顾</h1>

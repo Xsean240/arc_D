@@ -20,25 +20,21 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { AestheticPreferencesModal } from '@/components/AestheticPreferencesModal';
 import { CategoryManagerModal } from '@/components/CategoryManagerModal';
 import { PluginManagerModal } from '@/components/PluginManagerModal';
+import { ART_THEMES, CLASSIC_THEMES, isArtTheme } from '@/constants/themes';
 import { getRepository, isTauriRuntime } from '@/services/repository';
-import { useAppStore, type ColorMode, type ThemePresetId } from '@/stores/useAppStore';
+import { useAppStore, type ColorMode } from '@/stores/useAppStore';
 import type { RatingMetric } from '@/types/domain';
-import { readFileAsDataUrl, triggerTextDownload } from '@/utils/file';
+import {
+  readFileAsDataUrl,
+  shareOrDownloadBase64,
+  triggerTextDownload,
+} from '@/utils/file';
 import { safeCssBgImage } from '@/utils/url';
 
 const COLOR_MODES: { id: ColorMode; label: string }[] = [
   { id: 'light', label: '浅色' },
   { id: 'dark', label: '深色' },
   { id: 'amoled', label: '纯黑' },
-];
-
-const PRESETS: { id: ThemePresetId; label: string; dot: string }[] = [
-  { id: 'indigo', label: '靛青', dot: '#364fc7' },
-  { id: 'sage', label: '松黛', dot: '#236e51' },
-  { id: 'terracotta', label: '赤陶', dot: '#b84a32' },
-  { id: 'violet', label: '暮紫', dot: '#6746a8' },
-  { id: 'amber', label: '茶珀', dot: '#b06d15' },
-  { id: 'celadon', label: '青瓷', dot: '#1d6f7a' },
 ];
 
 const RATING_METRICS: { id: RatingMetric; label: string }[] = [
@@ -95,6 +91,7 @@ export function MorePage() {
   const [showRestorePanel, setShowRestorePanel] = useState(false);
   const [restoreZipPath, setRestoreZipPath] = useState('');
   const [pendingJsonRestore, setPendingJsonRestore] = useState<{
+    kind: 'json' | 'zip';
     filename: string;
     content: string;
     summary: string;
@@ -202,10 +199,36 @@ export function MorePage() {
     setStatusMessage('已导出完整 JSON 数据');
   };
 
+  const handleShareZipBackup = async () => {
+    setBackingUp(true);
+    try {
+      const exported = await repo.exportBackupZipBase64();
+      await shareOrDownloadBase64(exported.filename, exported.dataBase64, 'application/zip');
+      setStatusMessage(
+        `已导出含图备份包 ${exported.filename}（含 ${exported.manifest.assetCount} 个本地媒体）`,
+      );
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? `导出失败：${err.message}` : '导出 ZIP 备份失败');
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
   const handleSelectRestoreJson = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      if (isTauri && file.name.toLowerCase().endsWith('.zip')) {
+        const dataUrl = await readFileAsDataUrl(file, 256 * 1024 * 1024);
+        const mb = (file.size / (1024 * 1024)).toFixed(2);
+        setPendingJsonRestore({
+          kind: 'zip',
+          filename: file.name,
+          content: dataUrl,
+          summary: `含图 SQLite 完整包（${mb} MB，恢复时自动执行 SHA-256 校验）`,
+        });
+        return;
+      }
       const text = await file.text();
       const parsed = JSON.parse(text) as {
         categories?: unknown[];
@@ -221,12 +244,17 @@ export function MorePage() {
         return;
       }
       setPendingJsonRestore({
+        kind: 'json',
         filename: file.name,
         content: text,
         summary: `${parsed.categories.length} 个分类 · ${parsed.items.length} 个条目 · ${parsed.entries.length} 条记录`,
       });
-    } catch {
-      setStatusMessage('读取备份文件失败，请确认文件为有效的 .arecord.json 或 .json');
+    } catch (err) {
+      setStatusMessage(
+        err instanceof Error
+          ? err.message
+          : '读取备份文件失败，请确认文件为有效的 .arecord.zip 或 .json',
+      );
     } finally {
       e.target.value = '';
     }
@@ -236,13 +264,23 @@ export function MorePage() {
     if (!pendingJsonRestore) return;
     setRestoring(true);
     try {
-      const res = await repo.importFullJson(pendingJsonRestore.content);
-      await queryClient.invalidateQueries();
-      setPendingJsonRestore(null);
-      setShowRestorePanel(false);
-      setStatusMessage(
-        `已恢复备份：${res.categoriesCount} 个分类 · ${res.itemsCount} 个条目 · ${res.entriesCount} 条记录`,
-      );
+      if (pendingJsonRestore.kind === 'zip') {
+        const manifest = await repo.restoreBackupZipBase64(pendingJsonRestore.content);
+        await queryClient.invalidateQueries();
+        setPendingJsonRestore(null);
+        setShowRestorePanel(false);
+        setStatusMessage(
+          `已通过 SHA-256 校验并原子恢复备份（Schema v${manifest.schemaVersion}，含 ${manifest.assetCount} 个本地媒体）`,
+        );
+      } else {
+        const res = await repo.importFullJson(pendingJsonRestore.content);
+        await queryClient.invalidateQueries();
+        setPendingJsonRestore(null);
+        setShowRestorePanel(false);
+        setStatusMessage(
+          `已恢复备份：${res.categoriesCount} 个分类 · ${res.itemsCount} 个条目 · ${res.entriesCount} 条记录`,
+        );
+      }
     } catch (err) {
       setStatusMessage(err instanceof Error ? `恢复失败：${err.message}` : '恢复失败');
     } finally {
@@ -290,7 +328,7 @@ export function MorePage() {
     pickedDirHandle?.name || customBackupDir.trim() || defaultBackupDir || '浏览器默认下载目录';
 
   return (
-    <div className="animate-page-enter flex h-full flex-col overflow-y-auto px-4 py-5 pb-28 md:px-6 md:pb-8">
+    <div className="safe-page-pt safe-page-pb animate-page-enter flex h-full flex-col overflow-y-auto px-4 md:px-6">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
         <h1 className="text-xl font-semibold tracking-tight">设置</h1>
 
@@ -350,7 +388,7 @@ export function MorePage() {
               经典主题色
             </div>
             <div className="flex flex-wrap gap-2">
-              {PRESETS.map((p) => {
+              {CLASSIC_THEMES.map((p) => {
                 const active = themePreset === p.id;
                 return (
                   <button
@@ -371,73 +409,83 @@ export function MorePage() {
               })}
             </div>
 
-            {/* 独立艺术风格主题入口 */}
+            {/* 独立艺术风格主题矩阵（由主题注册表统一驱动） */}
             <div className="mt-3.5">
               <div className="mb-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
                 特色艺术主题
               </div>
-              <button
-                type="button"
-                onClick={() => setThemePreset('hakimi')}
-                className="pressable flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:w-auto sm:min-w-[330px]"
-                style={{
-                  backgroundColor:
-                    themePreset === 'hakimi' ? 'var(--surface-card)' : 'var(--surface-subtle)',
-                  color: 'var(--text-primary)',
-                  clipPath:
-                    'polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px))',
-                  borderLeft: '4px solid #ff2e1a',
-                }}
-              >
-                <div className="flex items-center gap-3.5">
-                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center">
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 rotate-6"
-                      style={{ backgroundColor: '#1434cb' }}
-                    />
-                    <span
-                      className="relative flex h-full w-full -rotate-6 items-center justify-center font-editorial text-base font-black text-[#fffdf7]"
-                      style={{ backgroundColor: '#ff2e1a' }}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {ART_THEMES.map((art) => {
+                  const active = themePreset === art.id;
+                  const isGlitchCard = art.id === 'glitch';
+                  return (
+                    <button
+                      key={art.id}
+                      type="button"
+                      onClick={() => setThemePreset(art.id)}
+                      className="pressable flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                      style={{
+                        backgroundColor: active ? 'var(--surface-card)' : 'var(--surface-subtle)',
+                        color: 'var(--text-primary)',
+                        clipPath: isGlitchCard
+                          ? 'polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)'
+                          : 'polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px))',
+                        borderLeft: `4px solid ${art.accentColor}`,
+                        outline: active ? `1px solid ${art.accentColor}` : 'none',
+                      }}
                     >
-                      録
-                    </span>
-                  </span>
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-bold">
-                      <span>哈基米之力</span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#ff2e1a]" />
-                        <span className="h-2 w-2 bg-[#f2b705]" style={{ clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }} />
-                        <span className="h-2 w-2 bg-[#1434cb]" />
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center">
+                          <span
+                            aria-hidden="true"
+                            className={`absolute inset-0 ${isGlitchCard ? 'translate-x-0.5 translate-y-0.5' : 'rotate-6'}`}
+                            style={{ backgroundColor: art.secondaryColor }}
+                          />
+                          <span
+                            className={`relative flex h-full w-full items-center justify-center font-black text-[#fffdf7] ${
+                              isGlitchCard
+                                ? '-translate-x-0.5 -translate-y-0.5 font-mono text-xs tracking-tighter'
+                                : '-rotate-6 font-editorial text-base'
+                            }`}
+                            style={{ backgroundColor: art.accentColor }}
+                          >
+                            {art.emblemText}
+                          </span>
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-xs font-bold">
+                            <span>{art.name}</span>
+                            <span className="inline-flex items-center gap-1">
+                              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: art.accentColor }} />
+                              <span className="h-2 w-2" style={{ backgroundColor: art.tertiaryColor, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }} />
+                              <span className="h-2 w-2" style={{ backgroundColor: art.secondaryColor }} />
+                            </span>
+                          </div>
+                          <div className="mt-0.5 line-clamp-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                            {art.subtitle} · {art.description}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className="shrink-0 px-2 py-0.5 font-mono text-[10px] font-bold"
+                        style={{
+                          backgroundColor: active ? art.accentColor : 'var(--surface-card)',
+                          color: active ? '#ffffff' : 'var(--text-secondary)',
+                          clipPath: 'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)',
+                        }}
+                      >
+                        {active ? art.badgeLabel : '切换'}
                       </span>
-                    </div>
-                    <div
-                      className="mt-0.5 text-[11px]"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      解构主义画报 · 去框拼贴、和纸胶带与包豪斯撞色舞台
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className="shrink-0 px-2.5 py-0.5 font-mono text-[10px] font-bold"
-                  style={{
-                    backgroundColor:
-                      themePreset === 'hakimi' ? '#ff2e1a' : 'var(--surface-card)',
-                    color: themePreset === 'hakimi' ? '#ffffff' : 'var(--text-secondary)',
-                    clipPath: 'polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)',
-                  }}
-                >
-                  {themePreset === 'hakimi' ? 'ACTIVE' : '切换'}
-                </span>
-              </button>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* 自定义背景图（特色艺术主题下锁定专属背景舞台，禁止自定义背景图） */}
+          {/* 自定义背景图（独立艺术主题下锁定专属背景舞台，禁止自定义背景图） */}
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-            {themePreset === 'hakimi' ? (
+            {isArtTheme(themePreset) ? (
               <span
                 className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5"
                 style={{
@@ -446,7 +494,7 @@ export function MorePage() {
                 }}
               >
                 <ImageIcon weight="duotone" className="h-4 w-4 shrink-0" />
-                <span>特色艺术主题使用专属画报背景舞台，切换至经典主题色后可自定义背景图</span>
+                <span>特色艺术主题使用专属背景舞台，切换至经典主题色后可自定义背景图</span>
               </span>
             ) : (
               <>
@@ -489,7 +537,7 @@ export function MorePage() {
             </button>
           </div>
 
-          {themePreset !== 'hakimi' && backgroundImageUrl && (
+          {!isArtTheme(themePreset) && backgroundImageUrl && (
             <div
               className="mt-4 flex flex-col gap-3 overflow-hidden rounded-2xl border p-3 sm:flex-row sm:items-center"
               style={{
@@ -677,6 +725,18 @@ export function MorePage() {
                 >
                   {backingUp ? '备份中...' : '立即备份'}
                 </button>
+                {isTauri && (
+                  <button
+                    type="button"
+                    disabled={backingUp}
+                    onClick={() => void handleShareZipBackup()}
+                    className="pressable inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                  >
+                    <DownloadSimple weight="duotone" className="h-3.5 w-3.5" />
+                    导出含图 ZIP
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -829,10 +889,14 @@ export function MorePage() {
                     style={{ backgroundColor: 'var(--accent)' }}
                   >
                     <CloudArrowUp weight="duotone" className="h-3.5 w-3.5" />
-                    <span>选择 JSON 备份文件</span>
+                    <span>{isTauri ? '选择 ZIP / JSON 备份文件' : '选择 JSON 备份文件'}</span>
                     <input
                       type="file"
-                      accept=".json,.arecord.json,application/json"
+                      accept={
+                        isTauri
+                          ? '.zip,.json,.arecord.zip,.arecord.json,application/zip,application/json'
+                          : '.json,.arecord.json,application/json'
+                      }
                       className="hidden"
                       onChange={(e) => void handleSelectRestoreJson(e)}
                     />

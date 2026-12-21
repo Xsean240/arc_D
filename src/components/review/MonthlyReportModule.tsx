@@ -51,9 +51,12 @@ export function MonthlyReportModule({
 }: MonthlyReportModuleProps) {
   const posterStyle = useAppStore((s) => s.monthlyReportStyle);
   const setPosterStyle = useAppStore((s) => s.setMonthlyReportStyle);
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
   const isFilm = posterStyle === 'film';
   const isCobaltPoster = isHakimi && !isFilm;
+  const isGlitchMonitor = isGlitch && !isFilm;
 
   const [yearPart, monthPart] = yearMonth.split('-');
   const monthIdx = Math.max(0, Math.min(11, Number(monthPart) - 1));
@@ -94,7 +97,9 @@ export function MonthlyReportModule({
       className={
         isCobaltPoster
           ? 'hakimi-cobalt-poster relative overflow-hidden transition-colors duration-200'
-          : 'elevated-card relative overflow-hidden rounded-3xl transition-colors duration-200'
+          : isGlitchMonitor
+            ? 'glitch-spectrum-report relative overflow-hidden transition-colors duration-200'
+            : 'elevated-card relative overflow-hidden rounded-3xl transition-colors duration-200'
       }
       style={
         isFilm
@@ -117,6 +122,25 @@ export function MonthlyReportModule({
           className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full opacity-90"
           style={{ backgroundColor: '#ff2e1a' }}
         />
+      )}
+      {/* 错帧信号专属：右上角微型 VU 信号电平点阵刻度（替代顶边多色彩条） */}
+      {isGlitchMonitor && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-4 top-2.5 flex items-center gap-1 font-mono text-[9px] font-bold tracking-widest opacity-70"
+        >
+          <span style={{ color: 'var(--text-secondary)' }}>VU</span>
+          {[0, 1, 2, 3, 4, 5].map((bar) => (
+            <span
+              key={bar}
+              className="h-2 w-1"
+              style={{
+                backgroundColor:
+                  bar < 4 ? 'var(--glitch-cyan)' : bar === 4 ? 'var(--glitch-acid-bg)' : 'var(--glitch-magenta)',
+              }}
+            />
+          ))}
+        </div>
       )}
       {/* 胶片模式专属：左右 35mm 胶片齿孔边饰 */}
       {isFilm && (
@@ -161,7 +185,13 @@ export function MonthlyReportModule({
               ) : (
                 <ChartBar weight="duotone" className="h-3.5 w-3.5" style={{ color: accentColor }} />
               )}
-              <span>{isFilm ? `FRAME ${monthAbbr} · 35MM FILM` : `${monthAbbr} · 月度手账`}</span>
+              <span>
+                {isFilm
+                  ? `FRAME ${monthAbbr} · 35MM FILM`
+                  : isGlitchMonitor
+                    ? `SPECTRUM // ${monthAbbr}_REPORT`
+                    : `${monthAbbr} · 月度手账`}
+              </span>
               {isFiltered && (
                 <span
                   className="rounded-md px-1.5 py-0.5 text-[10px] font-medium tracking-normal normal-case"
@@ -176,7 +206,7 @@ export function MonthlyReportModule({
             </div>
             <div
               className={`${
-                isFilm ? 'font-mono tracking-wider' : 'font-editorial tracking-tight'
+                isFilm || isGlitchMonitor ? 'font-mono tracking-wider' : 'font-editorial tracking-tight'
               } mt-0.5 text-2xl font-semibold tabular-nums`}
               style={{ color: primaryText }}
             >

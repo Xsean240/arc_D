@@ -45,7 +45,9 @@ export function ShareCardModal({
   defaultTemplate = 'ticket',
   onClose,
 }: ShareCardModalProps) {
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
   const [template, setTemplate] = useState<ShareCardTemplateId>(defaultTemplate);
 
   const rendered = useMemo(
@@ -132,7 +134,24 @@ export function ShareCardModal({
         </p>
       )}
 
-      {isHakimi ? (
+      {isGlitch ? (
+        <div
+          className="relative mt-4 overflow-hidden border px-5 pb-5 pt-8"
+          style={{
+            backgroundColor: '#090c14',
+            borderColor: 'var(--glitch-cyan)',
+            boxShadow: '-2px -2px 0px var(--glitch-cyan), 2px 2px 0px var(--glitch-magenta)',
+          }}
+        >
+          <div className="pointer-events-none absolute inset-x-3.5 top-2 flex items-center justify-between font-mono text-[10px] font-bold tracking-widest">
+            <span style={{ color: 'var(--glitch-cyan)' }}>PLAY ▶ {dateText.replace(/-/g, ':')}:08</span>
+            <span style={{ color: 'var(--glitch-acid-bg)' }}>SP · HI-FI</span>
+          </div>
+          <div className="mx-auto max-w-[330px] border border-white/20 shadow-[0_14px_30px_rgba(0,0,0,0.65)]">
+            <img src={rendered.dataUrl} alt="分享长图预览" className="block w-full" />
+          </div>
+        </div>
+      ) : isHakimi ? (
         <div
           className="relative mt-4 overflow-hidden px-5 pb-5 pt-7"
           style={{

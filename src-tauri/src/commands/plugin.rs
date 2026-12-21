@@ -583,12 +583,50 @@ pub fn ensure_builtin_plugins_seeded(conn: &Connection) -> AppResult<()> {
     Ok(())
 }
 
+fn is_safe_plugin_header(key: &str, val: &str) -> bool {
+    let k = key.trim();
+    let v = val.trim();
+    if k.is_empty()
+        || k.len() > 64
+        || v.len() > 512
+        || k.chars().any(|c| c.is_control() || c.is_whitespace())
+        || v.chars().any(|c| c.is_control())
+    {
+        return false;
+    }
+    !matches!(
+        k.to_ascii_lowercase().as_str(),
+        "host"
+            | "cookie"
+            | "authorization"
+            | "proxy-authorization"
+            | "connection"
+            | "transfer-encoding"
+            | "content-length"
+            | "origin"
+            | "referer"
+    )
+}
+
 pub fn import_plugin_manifest_db(conn: &Connection, manifest_json: &str) -> AppResult<PluginSummary> {
+    if manifest_json.len() > 64 * 1024 {
+        return Err(AppError::Security("插件清单体积超出 64KB 安全上限".into()));
+    }
     let manifest: PluginManifest = serde_json::from_str(manifest_json)
         .map_err(|e| AppError::Validation(format!("插件 JSON 规则解析失败: {e}")))?;
 
     if manifest.id.trim().is_empty() || manifest.name.trim().is_empty() {
         return Err(AppError::Validation("插件 id 与 name 不能为空".into()));
+    }
+    if manifest.id.trim().to_ascii_lowercase().starts_with("builtin.") {
+        return Err(AppError::Security("自定义插件 ID 禁止使用 builtin. 保留前缀".into()));
+    }
+    if let Some(ref headers) = manifest.headers {
+        for (k, v) in headers {
+            if !is_safe_plugin_header(k, v) {
+                return Err(AppError::Security(format!("插件包含受限或非法的请求头: {k}")));
+            }
+        }
     }
     if manifest.allowed_domains.is_empty() {
         return Err(AppError::Security("插件必须显式声明 allowedDomains 白名单".into()));
@@ -801,12 +839,62 @@ pub async fn search_metadata_plugins(
         let mut req = client.get(validated);
         if let Some(ref headers) = manifest.headers {
             for (k, v) in headers {
-                req = req.header(k, v);
+                if is_safe_plugin_header(k, v) {
+                    req = req.header(k, v);
+                }
             }
         }
 
+        const MAX_PLUGIN_JSON_BYTES: usize = 2 * 1024 * 1024;
         match req.send().await {
-            Ok(resp) if resp.status().is_success() => match resp.json::<Value>().await {
+            Ok(mut resp) if resp.status().is_success() => {
+                if resp.content_length().unwrap_or(0) > MAX_PLUGIN_JSON_BYTES as u64 {
+                    batches.push(ProviderSearchBatch {
+                        provider_id: manifest.id,
+                        provider_name: manifest.name,
+                        items: Vec::new(),
+                        error: Some("数据源响应体积超出 2MB 安全上限".into()),
+                    });
+                    continue;
+                }
+                let mut buf = Vec::with_capacity(32 * 1024);
+                let mut oversized = false;
+                let mut read_err: Option<String> = None;
+                loop {
+                    match resp.chunk().await {
+                        Ok(Some(chunk)) => {
+                            if buf.len() + chunk.len() > MAX_PLUGIN_JSON_BYTES {
+                                oversized = true;
+                                break;
+                            }
+                            buf.extend_from_slice(&chunk);
+                        }
+                        Ok(None) => break,
+                        Err(e) => {
+                            read_err = Some(format!("读取响应流失败: {e}"));
+                            break;
+                        }
+                    }
+                }
+                if oversized {
+                    batches.push(ProviderSearchBatch {
+                        provider_id: manifest.id,
+                        provider_name: manifest.name,
+                        items: Vec::new(),
+                        error: Some("数据源响应体积超出 2MB 安全上限".into()),
+                    });
+                    continue;
+                }
+                if let Some(err_msg) = read_err {
+                    batches.push(ProviderSearchBatch {
+                        provider_id: manifest.id,
+                        provider_name: manifest.name,
+                        items: Vec::new(),
+                        error: Some(err_msg),
+                    });
+                    continue;
+                }
+                match serde_json::from_slice::<Value>(&buf) {
                 Ok(json_val) => {
                     let mut items = parse_items_from_json(
                         &manifest.id,
@@ -832,7 +920,8 @@ pub async fn search_metadata_plugins(
                     items: Vec::new(),
                     error: Some(format!("响应解析失败: {e}")),
                 }),
-            },
+                }
+            }
             Ok(resp) => batches.push(ProviderSearchBatch {
                 provider_id: manifest.id,
                 provider_name: manifest.name,

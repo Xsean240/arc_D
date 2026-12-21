@@ -28,6 +28,7 @@ import {
 import { createPortal } from 'react-dom';
 import { MarkdownRenderer } from '@/components/MarkdownRenderer';
 import { getRepository } from '@/services/repository';
+import { pushBackHandler } from '@/utils/backStack';
 import type { SemanticHighlightToken } from '@/types/domain';
 import { readFileAsDataUrl } from '@/utils/file';
 import { HIGHLIGHT_TOKENS } from '@/utils/markdown';
@@ -84,7 +85,7 @@ function ToolbarIconButton({
       </button>
       <div
         role="tooltip"
-        className="pointer-events-none absolute left-1/2 top-full z-40 mt-1.5 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100"
+        className="pointer-events-none absolute left-1/2 top-full z-40 mt-1.5 hidden -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 sm:flex"
         style={{
           backgroundColor: 'var(--surface-elevated)',
           borderColor: 'var(--border-strong)',
@@ -127,9 +128,10 @@ export function MarkdownEditor({
   const [imageNote, setImageNote] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  // 大框书写打开时，Esc 优先仅关闭大框而不关闭底层表单弹窗
+  // 大框书写打开时，Esc 与安卓系统侧滑返回均优先仅收起大框，绝不误关底层表单弹窗
   useEffect(() => {
     if (!expanded) return;
+    const popBack = pushBackHandler(() => setExpanded(false));
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -141,7 +143,10 @@ export function MarkdownEditor({
     requestAnimationFrame(() => {
       expandedRef.current?.focus();
     });
-    return () => window.removeEventListener('keydown', onKeyDown, true);
+    return () => {
+      popBack();
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
   }, [expanded]);
 
   const activeTextarea = () => (expanded ? expandedRef.current : inlineRef.current);
@@ -494,11 +499,11 @@ export function MarkdownEditor({
             aria-modal="true"
             aria-label={`${editorTitle} · 大框书写`}
             onClick={() => setExpanded(false)}
-            className="animate-backdrop-enter fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-2 backdrop-blur-xs sm:p-5"
+            className="animate-backdrop-enter fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-0 backdrop-blur-xs sm:p-5"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="animate-modal-enter flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border shadow-2xl"
+              className="animate-modal-enter flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden border shadow-2xl sm:h-[88dvh] sm:rounded-3xl"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border-subtle)',
@@ -506,7 +511,7 @@ export function MarkdownEditor({
             >
               {/* 专注写作顶栏 */}
               <div
-                className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-5 py-3"
+                className="safe-header-pt flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 pb-3 sm:px-5 sm:py-3"
                 style={{
                   backgroundColor: 'var(--surface-elevated)',
                   borderColor: 'var(--border-subtle)',
@@ -712,7 +717,7 @@ export function MarkdownEditor({
               </button>
               <div
                 role="tooltip"
-                className="pointer-events-none absolute right-0 top-full z-40 mt-1.5 flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100"
+                className="pointer-events-none absolute right-0 top-full z-40 mt-1.5 hidden items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 sm:flex"
                 style={{
                   backgroundColor: 'var(--surface-elevated)',
                   borderColor: 'var(--border-strong)',
@@ -748,7 +753,7 @@ export function MarkdownEditor({
               </button>
               <div
                 role="tooltip"
-                className="pointer-events-none absolute right-0 top-full z-40 mt-1.5 flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100"
+                className="pointer-events-none absolute right-0 top-full z-40 mt-1.5 hidden items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 sm:flex"
                 style={{
                   backgroundColor: 'var(--surface-elevated)',
                   borderColor: 'var(--border-strong)',

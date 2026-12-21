@@ -24,6 +24,7 @@ import { WishlistBlindBoxModal } from '@/components/WishlistBlindBoxModal';
 import { getRepository } from '@/services/repository';
 import { useAppStore } from '@/stores/useAppStore';
 import type { Item, ItemStatus, SortField } from '@/types/domain';
+import { resolveItemCoverSrc } from '@/utils/file';
 
 const STATUS_LABEL: Record<ItemStatus, string> = {
   wishlist: '想看',
@@ -119,7 +120,9 @@ export function LibraryPage() {
   const ratingMetric = useAppStore((s) => s.ratingMetric);
   const setSort = useAppStore((s) => s.setSort);
   const enableWishlistBlindBox = useAppStore((s) => s.enableWishlistBlindBox);
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showCategoryManager, setShowCategoryManager] = useState(false);
@@ -376,6 +379,7 @@ export function LibraryPage() {
               const displayRating = pickItemRating(item, ratingMetric);
               const serialNum = String(idx + 1).padStart(2, '0');
               const mountMode = idx % 2 === 0 ? 'tape' : 'corners';
+              const itemCoverSrc = resolveItemCoverSrc(item);
               return (
                 <button
                   key={item.id}
@@ -385,8 +389,8 @@ export function LibraryPage() {
                   className="hakimi-poster-card group relative flex flex-col text-left"
                 >
                   <div className={`hakimi-poster-frame relative flex ${cardAspect} w-full items-end overflow-hidden p-2.5`} style={{ backgroundColor: 'var(--surface-subtle)' }}>
-                    {item.coverUrl ? (
-                      <CoverImage src={item.coverUrl} alt={item.title} className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                    {itemCoverSrc ? (
+                      <CoverImage src={itemCoverSrc} alt={item.title} className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                     ) : (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
                         <CategoryIcon slug={activeCategory?.slug} icon={activeCategory?.icon} weight="duotone" className="h-9 w-9 opacity-50" />
@@ -415,11 +419,77 @@ export function LibraryPage() {
           </div>
         );
       }
+      if (isGlitch) {
+        return (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {list.map((item, idx) => {
+              const displayRating = pickItemRating(item, ratingMetric);
+              const frameNo = String(idx + 1).padStart(2, '0');
+              const itemCoverSrc = resolveItemCoverSrc(item);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openItemDetail(item.id)}
+                  className="glitch-poster-card group relative flex flex-col text-left"
+                >
+                  <div
+                    className={`glitch-poster-frame relative flex ${cardAspect} w-full items-end overflow-hidden p-2.5`}
+                    style={{ backgroundColor: 'var(--surface-subtle)' }}
+                  >
+                    {itemCoverSrc ? (
+                      <CoverImage
+                        src={itemCoverSrc}
+                        alt={item.title}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
+                        <CategoryIcon slug={activeCategory?.slug} icon={activeCategory?.icon} weight="duotone" className="h-9 w-9 opacity-50" />
+                        <span className="line-clamp-2 text-xs font-medium opacity-75">{item.title}</span>
+                      </div>
+                    )}
+                    <span
+                      className="absolute right-1.5 top-1.5 z-10 border px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider"
+                      style={{
+                        backgroundColor: 'var(--surface-elevated)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--glitch-cyan)',
+                      }}
+                    >
+                      FRM·{frameNo}
+                    </span>
+                    {activeCategory?.enableRating && displayRating !== null && (
+                      <span
+                        className="relative z-10 inline-flex items-center gap-1 px-2 py-0.5 font-mono text-xs font-bold"
+                        style={{ backgroundColor: 'var(--glitch-magenta)', color: '#ffffff' }}
+                      >
+                        ★ {displayRating.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="w-full pt-2">
+                    <h2 className="truncate text-sm font-semibold">{item.title}</h2>
+                    <div
+                      className="mt-0.5 flex items-center justify-between font-mono text-[11px]"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <span>[{STATUS_LABEL[item.status]}]</span>
+                      {item.releaseYear && <span>{item.releaseYear}</span>}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        );
+      }
       return (
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {list.map((item) => {
             const displayRating = pickItemRating(item, ratingMetric);
             const isSquareSleeve = activeCategory?.coverAspectRatio === '1:1';
+            const itemCoverSrc = resolveItemCoverSrc(item);
             return (
               <button
                 key={item.id}
@@ -433,10 +503,10 @@ export function LibraryPage() {
                   }`}
                   style={{ backgroundColor: 'var(--surface-subtle)' }}
                 >
-                  {item.coverUrl ? (
+                  {itemCoverSrc ? (
                     <>
                       <CoverImage
-                        src={item.coverUrl}
+                        src={itemCoverSrc}
                         alt={item.title}
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
                       />
@@ -527,7 +597,7 @@ export function LibraryPage() {
                   style={{ backgroundColor: 'var(--surface-subtle)' }}
                 >
                   <CoverImage
-                    src={item.coverUrl}
+                    src={resolveItemCoverSrc(item)}
                     alt={item.title}
                     className="h-full w-full object-cover"
                     fallback={
@@ -579,15 +649,15 @@ export function LibraryPage() {
 
   return (
     <div className="animate-page-enter flex h-full flex-col">
-      {/* 精简通透的顶栏：标题 + 快捷工具 + 分类条 */}
+      {/* 精简通透的顶栏：标题 + 快捷工具 + 分类条（适配移动端状态栏安全区与双行拇指触控） */}
       <header
-        className="sticky top-0 z-20 border-b px-4 pb-3 pt-3.5 backdrop-blur-xl md:px-6"
+        className="safe-header-pt sticky top-0 z-20 border-b px-4 pb-3 backdrop-blur-xl md:px-6"
         style={{
           backgroundColor: 'var(--surface-elevated)',
           borderColor: 'var(--border-subtle)',
         }}
       >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
           <div className="flex items-baseline gap-2.5">
             <h1 className="text-xl font-semibold tracking-tight">一份记录</h1>
             <span
@@ -599,10 +669,10 @@ export function LibraryPage() {
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:flex-initial">
+          <div className="flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto sm:flex-initial">
             {/* 库内实时搜索栏 */}
             <div
-              className="flex w-full min-w-[160px] max-w-xs items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs transition-colors focus-within:border-[var(--accent)]"
+              className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs transition-colors focus-within:border-[var(--accent)] sm:w-64 sm:flex-initial sm:py-1.5"
               style={{
                 backgroundColor: 'var(--surface-subtle)',
                 borderColor: isSearchingLocal ? 'var(--accent)' : 'transparent',
@@ -765,8 +835,9 @@ export function LibraryPage() {
               <button
                 key={cat.id}
                 type="button"
+                data-active={selected}
                 onClick={() => setActiveCategoryId(cat.id)}
-                className="hakimi-cat-tab pressable inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium"
+                className="hakimi-cat-tab glitch-cat-tab pressable inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium"
                 style={{
                   backgroundColor: selected ? 'var(--accent)' : 'var(--surface-subtle)',
                   color: selected ? '#ffffff' : 'var(--text-secondary)',
@@ -797,8 +868,9 @@ export function LibraryPage() {
                   <button
                     key={cat.id}
                     type="button"
+                    data-active={selected}
                     onClick={() => setActiveCategoryId(cat.id)}
-                    className="hakimi-cat-tab pressable inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium"
+                    className="hakimi-cat-tab glitch-cat-tab pressable inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium"
                     style={{
                       backgroundColor: selected ? 'var(--accent)' : 'transparent',
                       borderColor: selected ? 'var(--accent)' : 'var(--border-strong)',
@@ -1159,7 +1231,7 @@ export function LibraryPage() {
       </header>
 
       {/* 主内容画布 */}
-      <div className="flex-1 overflow-y-auto px-4 py-5 pb-28 md:px-6 md:pb-8">
+      <div className="safe-page-pb flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
         <div className="mx-auto max-w-6xl">
           {isSearchingLocal ? (
             localSearchHits.length === 0 ? (
@@ -1360,7 +1432,7 @@ export function LibraryPage() {
         type="button"
         onClick={() => setShowCreateModal(true)}
         aria-label="新建记录"
-        className="hakimi-fab pressable-tactile fixed bottom-20 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-2xl text-white md:bottom-7 md:right-7"
+        className="hakimi-fab glitch-fab safe-fab-bottom pressable-tactile fixed right-5 z-20 flex h-14 w-14 items-center justify-center rounded-2xl text-white md:right-7"
         style={{
           backgroundColor: 'var(--accent)',
           boxShadow: 'var(--shadow-float)',

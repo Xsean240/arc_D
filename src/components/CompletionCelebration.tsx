@@ -18,7 +18,10 @@ export function CompletionCelebration({
   payload: CompletionCelebrationPayload | null;
   onDone: () => void;
 }) {
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
+  const isSharp = isHakimi || isGlitch;
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -39,20 +42,23 @@ export function CompletionCelebration({
     >
       <div
         className={`animate-celebration-card relative flex max-w-md items-center gap-4 border px-5 py-4 backdrop-blur-xl ${
-          isHakimi ? 'rounded-none border-2' : 'rounded-3xl'
+          isSharp ? 'rounded-none border-2' : 'rounded-3xl'
         }`}
         style={{
           backgroundColor: 'var(--surface-elevated)',
-          borderColor: 'var(--accent)',
+          borderColor: isGlitch ? 'var(--glitch-cyan)' : 'var(--accent)',
           boxShadow: 'var(--shadow-float)',
+          clipPath: isGlitch
+            ? 'polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)'
+            : undefined,
         }}
       >
-        {/* 朱印落章 + 波纹扩散 + 放射火花 */}
+        {/* 朱印落章 / 电子扇区封存脉冲 + 波纹扩散 + 放射火花 */}
         <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
           <span
             aria-hidden="true"
-            className="animate-seal-ripple absolute inset-0 rounded-full border-2"
-            style={{ borderColor: 'var(--accent)' }}
+            className={`animate-seal-ripple absolute inset-0 border-2 ${isGlitch ? 'rounded-none' : 'rounded-full'}`}
+            style={{ borderColor: isGlitch ? 'var(--glitch-cyan)' : 'var(--accent)' }}
           />
           {SPARK_ANGLES.map((deg, i) => (
             <span
@@ -62,26 +68,46 @@ export function CompletionCelebration({
               style={
                 {
                   '--deg': `${deg}deg`,
-                  backgroundColor: i % 2 === 0 ? 'var(--accent)' : '#f59e0b',
+                  backgroundColor: isGlitch
+                    ? i % 2 === 0
+                      ? 'var(--glitch-cyan)'
+                      : 'var(--glitch-magenta)'
+                    : i % 2 === 0
+                      ? 'var(--accent)'
+                      : '#f59e0b',
                 } as CSSProperties
               }
             />
           ))}
           <div
             className={`animate-seal-stamp relative flex h-14 w-14 flex-col items-center justify-center border-2 text-center ${
-              isHakimi ? 'rounded-none' : 'rounded-full'
+              isSharp ? 'rounded-none' : 'rounded-full'
             }`}
             style={{
-              borderColor: 'var(--accent)',
+              borderColor: isGlitch ? 'var(--glitch-magenta)' : 'var(--accent)',
               backgroundColor: 'var(--accent-soft)',
-              color: 'var(--accent)',
+              color: isGlitch ? 'var(--glitch-cyan)' : 'var(--accent)',
             }}
           >
             <SealCheck weight="fill" className="h-4 w-4" />
-            <span className="font-editorial text-[10px] font-black leading-tight tracking-widest">
-              初回
-              <br />
-              封存
+            <span
+              className={`text-[10px] font-black leading-tight ${
+                isGlitch ? 'font-mono tracking-wider' : 'font-editorial tracking-widest'
+              }`}
+            >
+              {isGlitch ? (
+                <>
+                  SYNC
+                  <br />
+                  0x01
+                </>
+              ) : (
+                <>
+                  初回
+                  <br />
+                  封存
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -89,9 +115,9 @@ export function CompletionCelebration({
         <div className="min-w-0 flex-1 pr-1">
           <div
             className="font-mono text-[10px] font-bold tracking-[0.16em] uppercase"
-            style={{ color: 'var(--accent)' }}
+            style={{ color: isGlitch ? 'var(--glitch-cyan)' : 'var(--accent)' }}
           >
-            FIRST COMPLETION · 首次完结归档
+            {isGlitch ? '[SYNC_SEALED // PASS_01]' : 'FIRST COMPLETION · 首次完结归档'}
           </div>
           <div className="font-editorial mt-0.5 truncate text-base font-bold">
             《{payload.itemTitle}》

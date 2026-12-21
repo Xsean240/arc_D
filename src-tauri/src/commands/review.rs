@@ -20,7 +20,8 @@ pub fn get_calendar_records(
     let pattern = format!("{year_month}-%");
     let mut stmt = conn.prepare(
         "SELECT e.id, e.item_id, i.title, i.category_id, e.entry_type,
-                e.rating, e.occurred_on, SUBSTR(e.content_plain, 1, 140), i.cover_url
+                e.rating, e.occurred_on, SUBSTR(e.content_plain, 1, 140),
+                CASE WHEN i.cover_asset_id IS NOT NULL THEN ('arecord-asset://' || i.cover_asset_id) ELSE i.cover_url END
          FROM entries e
          JOIN items i ON i.id = e.item_id
          WHERE e.date_precision = 'day' AND e.occurred_on LIKE ?1
@@ -60,7 +61,8 @@ pub fn get_random_rediscovery(
 
     let mut stmt = conn.prepare(
         "SELECT e.id, e.item_id, i.title, i.category_id, e.entry_type,
-                e.rating, e.occurred_on, SUBSTR(e.content_plain, 1, 180), i.cover_url
+                e.rating, e.occurred_on, SUBSTR(e.content_plain, 1, 180),
+                CASE WHEN i.cover_asset_id IS NOT NULL THEN ('arecord-asset://' || i.cover_asset_id) ELSE i.cover_url END
          FROM entries e
          JOIN items i ON i.id = e.item_id
          WHERE (LENGTH(TRIM(e.content_plain)) > 0 OR e.rating IS NOT NULL)
@@ -201,13 +203,13 @@ pub fn get_recent_cover_wall(
     let modifier = format!("-{span_months} months");
     let conn = state.conn.lock().map_err(|_| AppError::Conflict("数据库锁异常".into()))?;
     let mut stmt = conn.prepare(
-        "SELECT i.id, i.title, i.category_id, i.cover_url,
+        "SELECT i.id, i.title, i.category_id,
+                CASE WHEN i.cover_asset_id IS NOT NULL THEN ('arecord-asset://' || i.cover_asset_id) ELSE i.cover_url END AS resolved_cover,
                 MAX(e.occurred_on) AS last_day,
                 i.latest_rating, i.completed_count
          FROM entries e
          JOIN items i ON i.id = e.item_id
-         WHERE i.cover_url IS NOT NULL
-           AND TRIM(i.cover_url) <> ''
+         WHERE (i.cover_asset_id IS NOT NULL OR (i.cover_url IS NOT NULL AND TRIM(i.cover_url) <> ''))
            AND e.occurred_on >= date('now', 'localtime', ?1)
          GROUP BY i.id
          ORDER BY last_day DESC, i.updated_at DESC

@@ -208,6 +208,9 @@ pub fn create_item_db(conn: &mut Connection, input: CreateItemInput) -> AppResul
          VALUES ('item', ?1, ?1, ?2, ?3)",
         params![id, title, input.synopsis.as_deref().unwrap_or("")],
     )?;
+    if input.cover_asset_id.is_some() {
+        crate::commands::media::recompute_all_media_ref_counts(&tx)?;
+    }
 
     let item = fetch_item_by_id(&tx, &id)?;
     tx.commit()?;
@@ -245,7 +248,7 @@ pub fn update_item_db(conn: &mut Connection, input: UpdateItemInput) -> AppResul
             sort_key,
             norm,
             input.status,
-            cover_url.or(existing.cover_url),
+            cover_url,
             input.synopsis,
             input.release_date,
             input.release_year,
@@ -293,6 +296,7 @@ pub fn delete_item_db(conn: &mut Connection, id: &str) -> AppResult<()> {
     if affected == 0 {
         return Err(AppError::NotFound("条目不存在".into()));
     }
+    crate::commands::media::recompute_all_media_ref_counts(&tx)?;
     tx.commit()?;
     Ok(())
 }

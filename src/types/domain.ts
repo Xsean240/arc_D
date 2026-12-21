@@ -356,6 +356,12 @@ export interface BackupResult {
   manifest: BackupManifest;
 }
 
+export interface ExportedZipPayload {
+  filename: string;
+  dataBase64: string;
+  manifest: BackupManifest;
+}
+
 export interface ImportBackupSummary {
   categoriesCount: number;
   itemsCount: number;

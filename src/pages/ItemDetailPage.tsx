@@ -52,7 +52,9 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
   const closeItemDetail = useAppStore((s) => s.closeItemDetail);
   const openItemDetail = useAppStore((s) => s.openItemDetail);
   const enableKeepsakeCard = useAppStore((s) => s.enableKeepsakeCard);
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
 
   const [showEditItem, setShowEditItem] = useState(false);
   const [entryModalState, setEntryModalState] = useState<{
@@ -538,7 +540,7 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
     <div className="animate-page-enter relative flex h-full flex-col">
       {/* 顶部返回与操作栏 */}
       <header
-        className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b px-4 py-3 backdrop-blur-xl md:px-6"
+        className="safe-header-pt sticky top-0 z-20 flex items-center justify-between gap-2 border-b px-4 pb-3 backdrop-blur-xl md:px-6"
         style={{ backgroundColor: 'var(--surface-elevated)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex items-center gap-2.5">
@@ -604,19 +606,39 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-5 pb-28 md:px-6 md:pb-10">
-        <div className={`mx-auto ${isHakimi ? 'max-w-5xl' : 'max-w-4xl'}`}>
-          {/* 电影海报氛围主卡片（哈基米之力下为开放专刊大画幅刊头） */}
-          <section className={isHakimi ? 'hakimi-monograph-hero relative overflow-visible py-4' : 'elevated-card relative overflow-hidden rounded-3xl p-5'}>
-            {isHakimi && item.releaseYear && (
+      <div className="safe-detail-pb flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
+        <div className={`mx-auto ${isHakimi || isGlitch ? 'max-w-5xl' : 'max-w-4xl'}`}>
+          {/* 电影海报氛围主卡片（哈基米之力下为开放刊头；错帧信号下为双色断点磁带扇区头） */}
+          <section
+            className={
+              isHakimi
+                ? 'hakimi-monograph-hero relative overflow-visible py-4'
+                : isGlitch
+                  ? 'glitch-detail-hero elevated-card relative overflow-visible p-5'
+                  : 'elevated-card relative overflow-hidden rounded-3xl p-5'
+            }
+          >
+            {isGlitch && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-[2px] left-0 flex items-center gap-2"
+              >
+                <span className="h-[2px] w-24" style={{ backgroundColor: 'var(--glitch-cyan)' }} />
+                <span className="h-[2px] w-10" style={{ backgroundColor: 'var(--glitch-magenta)' }} />
+                <span className="h-[2px] w-4" style={{ backgroundColor: 'var(--glitch-acid-bg)' }} />
+              </div>
+            )}
+            {(isHakimi || isGlitch) && item.releaseYear && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-2 top-0 font-mono text-7xl font-black italic opacity-[0.08] sm:text-8xl"
+                className={`pointer-events-none absolute right-2 top-0 font-mono text-7xl font-black sm:text-8xl ${
+                  isGlitch ? 'opacity-[0.06]' : 'italic opacity-[0.08]'
+                }`}
               >
                 {item.releaseYear}
               </span>
             )}
-            {!isHakimi && safeCoverBg && (
+            {!isHakimi && !isGlitch && safeCoverBg && (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-cover bg-center opacity-[0.14] blur-2xl"
@@ -624,11 +646,11 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
               />
             )}
 
-            <div className="relative flex flex-col gap-5 sm:flex-row">
-              {/* 封面 */}
-              <div className={`flex ${isHakimi ? 'w-36 sm:w-40' : 'w-28'} shrink-0 flex-col gap-2`}>
+            <div className="relative flex flex-row items-start gap-3.5 sm:gap-5">
+              {/* 封面（手机端紧凑左置与标题并排，充分利用首屏宽度） */}
+              <div className={`flex ${isHakimi || isGlitch ? 'w-28 sm:w-40' : 'w-24 sm:w-28'} shrink-0 flex-col gap-1.5 sm:gap-2`}>
                 <div
-                  className={`hakimi-hero-poster flex ${
+                  className={`hakimi-hero-poster glitch-hero-poster flex ${
                     category.coverAspectRatio === '1:1' ? 'aspect-square' : 'aspect-[2/3]'
                   } w-full items-center justify-center overflow-hidden rounded-2xl border shadow-md`}
                   style={{
@@ -683,7 +705,7 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
 
               {/* 基本信息 */}
               <div className="min-w-0 flex-1">
-                <h1 className="text-2xl font-bold tracking-tight">{item.title}</h1>
+                <h1 className="text-xl font-bold leading-snug tracking-tight sm:text-2xl">{item.title}</h1>
                 {(item.originalTitle || item.releaseYear || item.creators.length > 0) && (
                   <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {[
@@ -900,7 +922,7 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
             />
           )}
 
-          {/* 快捷记录按钮 */}
+          {/* 快捷记录按钮（移动端等宽双拇指大按键，桌面端自适应紧凑胶囊） */}
           <div className="mt-5 flex flex-wrap gap-2">
             {isLogMode ? (
               <button
@@ -912,7 +934,7 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
                     defaultType: 'log_entry',
                   })
                 }
-                className="pressable inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-white shadow-sm"
+                className="pressable inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-white shadow-sm sm:flex-initial"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <PencilSimple weight="duotone" className="h-4 w-4" />
@@ -931,7 +953,7 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
                       );
                       setFinishError(null);
                     }}
-                    className="pressable inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-white shadow-sm"
+                    className="pressable inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-white shadow-sm sm:flex-initial"
                     style={{ backgroundColor: 'var(--accent)' }}
                   >
                     <BookmarkSimple weight="duotone" className="h-4 w-4" />
@@ -943,7 +965,7 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
                     onClick={() =>
                       setEntryModalState({ open: true, entry: null, defaultType: 'full_round' })
                     }
-                    className="pressable inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-white shadow-sm"
+                    className="pressable inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-white shadow-sm sm:flex-initial"
                     style={{ backgroundColor: 'var(--accent)' }}
                   >
                     <BookmarkSimple weight="duotone" className="h-4 w-4" />
@@ -960,7 +982,7 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
                       defaultParentEntryId: ongoingRound?.id ?? fullRounds[0]?.id ?? null,
                     })
                   }
-                  className="pressable inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium"
+                  className="pressable inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-medium sm:flex-initial"
                   style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--text-primary)' }}
                 >
                   <NotePencil weight="duotone" className="h-4 w-4" />
@@ -1291,18 +1313,24 @@ export function ItemDetailPage({ itemId }: { itemId: string }) {
                           setViewingEntryId(entry.id);
                         }
                       }}
+                      data-parity={(entry.roundNumber ?? 1) % 2 === 0 ? 'even' : 'odd'}
                       className={
                         isHakimi
                           ? 'hakimi-chronicle-round relative cursor-pointer p-4 pl-5 text-left'
-                          : 'elevated-card elevated-card-interactive relative cursor-pointer rounded-2xl p-4 text-left'
+                          : isGlitch
+                            ? 'glitch-tape-round relative cursor-pointer p-4 pl-5 text-left'
+                            : 'elevated-card elevated-card-interactive relative cursor-pointer rounded-2xl p-4 text-left'
                       }
                     >
-                      {isHakimi && (
+                      {(isHakimi || isGlitch) && (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute right-4 top-2 font-mono text-4xl font-black italic opacity-10"
+                          className={`pointer-events-none absolute right-4 top-2 font-mono font-black ${
+                            isGlitch ? 'text-xs tracking-widest opacity-30' : 'text-4xl italic opacity-10'
+                          }`}
+                          style={isGlitch ? { color: 'var(--glitch-cyan)' } : undefined}
                         >
-                          R·0{entry.roundNumber ?? 1}
+                          {isGlitch ? `TRK·0${entry.roundNumber ?? 1}` : `R·0${entry.roundNumber ?? 1}`}
                         </span>
                       )}
                       <span

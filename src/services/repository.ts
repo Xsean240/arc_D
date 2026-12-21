@@ -12,6 +12,7 @@ import type {
   CreateLogRecordInput,
   DedupCandidate,
   Entry,
+  ExportedZipPayload,
   ImportBackupSummary,
   Item,
   ItemLinkView,
@@ -98,6 +99,8 @@ export interface ARecordRepository {
   getBackupDir(): Promise<string>;
   createLocalBackup(customDir?: string): Promise<BackupResult>;
   restoreLocalBackup(zipPath: string): Promise<BackupManifest>;
+  exportBackupZipBase64(): Promise<ExportedZipPayload>;
+  restoreBackupZipBase64(dataBase64: string): Promise<BackupManifest>;
   importFullJson(jsonContent: string): Promise<ImportBackupSummary>;
   exportFullJson(): Promise<string>;
 }

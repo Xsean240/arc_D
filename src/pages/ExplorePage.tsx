@@ -104,7 +104,9 @@ export function ExplorePage() {
   const repo = getRepository();
   const queryClient = useQueryClient();
   const openItemDetail = useAppStore((s) => s.openItemDetail);
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
 
   const [query, setQuery] = useState('');
   const [searchScope, setSearchScope] = useState<string>('all');
@@ -327,20 +329,31 @@ export function ExplorePage() {
         className={
           isHakimi
             ? 'hakimi-dispatch-card group relative flex cursor-pointer items-start gap-3.5 p-4 text-left'
-            : 'elevated-card elevated-card-interactive group relative flex cursor-pointer items-start gap-3.5 overflow-hidden rounded-2xl p-3.5 text-left'
+            : isGlitch
+              ? 'glitch-explore-card group relative flex cursor-pointer items-start gap-3.5 p-4 text-left'
+              : 'elevated-card elevated-card-interactive group relative flex cursor-pointer items-start gap-3.5 overflow-hidden rounded-2xl p-3.5 text-left'
         }
       >
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute right-3 top-1.5 font-mono text-2xl font-black italic ${
-            isHakimi ? 'text-3xl opacity-12' : 'opacity-[0.055]'
+          className={`pointer-events-none absolute right-3 top-1.5 font-mono font-black ${
+            isHakimi
+              ? 'text-3xl italic opacity-12'
+              : isGlitch
+                ? 'text-xs tracking-widest opacity-30'
+                : 'text-2xl italic opacity-[0.055]'
           }`}
+          style={isGlitch ? { color: 'var(--glitch-cyan)' } : undefined}
         >
-          {String(idx + 1).padStart(2, '0')}
+          {isGlitch ? `SIG·${String(idx + 1).padStart(2, '0')}` : String(idx + 1).padStart(2, '0')}
         </span>
         <div
           className={`flex shrink-0 items-center justify-center overflow-hidden ${
-            isHakimi ? '-rotate-2 border-2 border-[var(--hakimi-mat)] shadow-[4px_4px_0_var(--hakimi-cobalt)]' : 'rounded-xl'
+            isHakimi
+              ? '-rotate-2 border-2 border-[var(--hakimi-mat)] shadow-[4px_4px_0_var(--hakimi-cobalt)]'
+              : isGlitch
+                ? 'glitch-poster-frame shadow-[-2px_-2px_0_var(--glitch-cyan),2px_2px_0_var(--glitch-magenta)]'
+                : 'rounded-xl'
           } ${
             isSquare ? 'h-16 w-16' : 'h-[88px] w-[60px]'
           }`}
@@ -482,7 +495,7 @@ export function ExplorePage() {
         : '搜索作品名、作者、导演或制作公司（不匹配简介）...';
 
   return (
-    <div className="animate-page-enter flex h-full flex-col overflow-y-auto px-4 py-5 pb-28 md:px-6 md:pb-8">
+    <div className="safe-page-pt safe-page-pb animate-page-enter flex h-full flex-col overflow-y-auto px-4 md:px-6">
       <div className="mx-auto flex w-full max-w-5xl flex-col">
         {/* 顶栏 */}
         <header className="mb-5">

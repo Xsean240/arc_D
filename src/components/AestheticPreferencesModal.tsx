@@ -8,6 +8,7 @@ interface AestheticPreferencesModalProps {
 
 interface SwitchItem {
   id: string;
+  bit: string;
   title: string;
   desc: string;
   checked: boolean;
@@ -15,7 +16,9 @@ interface SwitchItem {
 }
 
 export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModalProps) {
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
   const enableKeepsakeCard = useAppStore((s) => s.enableKeepsakeCard);
   const enableWishlistBlindBox = useAppStore((s) => s.enableWishlistBlindBox);
   const serifReading = useAppStore((s) => s.serifReading);
@@ -42,6 +45,7 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
       items: [
         {
           id: 'keepsake',
+          bit: '01',
           title: '作品页实体票根 / 馆藏借阅卡',
           desc: '在档案作品详情页展示实体存根卡片（关闭后仍可在分享时导出票根）',
           checked: enableKeepsakeCard,
@@ -49,6 +53,7 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
         },
         {
           id: 'blindbox',
+          bit: '02',
           title: '藏品库「想看盲盒」',
           desc: '在档案分类顶栏显示随机抽取想看清单的轻巧入口',
           checked: enableWishlistBlindBox,
@@ -61,6 +66,7 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
       items: [
         {
           id: 'serif',
+          bit: '03',
           title: '书刊衬线正文阅读',
           desc: '详情页感受与日志正文使用衬线书刊字体排布',
           checked: serifReading,
@@ -68,6 +74,7 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
         },
         {
           id: 'poster-lift',
+          bit: '04',
           title: '藏品海报悬停微浮',
           desc: '海报网格卡片保留克制的轻微浮起与缩放手感',
           checked: enablePosterHoverLift,
@@ -75,6 +82,7 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
         },
         {
           id: 'reduced-motion',
+          bit: '05',
           title: '精简全部界面动效',
           desc: '一键关闭页面淡入与过渡动效，保持完全静态响应',
           checked: reducedMotion,
@@ -129,7 +137,7 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
                 backgroundColor: 'var(--surface-card)',
               }}
             >
-              {group.items.map((item, idx) => (
+              {group.items.map((item) => (
                 <div
                   key={item.id}
                   className="flex items-center justify-between gap-4 py-3"
@@ -137,12 +145,12 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs font-semibold">
-                      {isHakimi && (
+                      {(isHakimi || isGlitch) && (
                         <span
                           className="font-mono text-[10px] font-bold"
-                          style={{ color: 'var(--hakimi-cobalt)' }}
+                          style={{ color: isGlitch ? 'var(--glitch-cyan)' : 'var(--hakimi-cobalt)' }}
                         >
-                          SW·0{idx + 1}
+                          {isGlitch ? `BIT·${item.bit}` : `SW·${item.bit}`}
                         </span>
                       )}
                       <span>{item.title}</span>
@@ -154,7 +162,39 @@ export function AestheticPreferencesModal({ onClose }: AestheticPreferencesModal
                       {item.desc}
                     </div>
                   </div>
-                  {isHakimi ? (
+                  {isGlitch ? (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.checked}
+                      aria-label={item.title}
+                      onClick={item.onToggle}
+                      className="pressable inline-flex shrink-0 items-center border font-mono text-[10px] font-black"
+                      style={{
+                        borderColor: item.checked ? 'var(--glitch-cyan)' : 'var(--border-strong)',
+                        clipPath: 'polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)',
+                      }}
+                    >
+                      <span
+                        className="px-2 py-0.5"
+                        style={{
+                          backgroundColor: item.checked ? 'var(--accent-fill)' : 'transparent',
+                          color: item.checked ? '#ffffff' : 'var(--text-secondary)',
+                        }}
+                      >
+                        [SYNC]
+                      </span>
+                      <span
+                        className="px-2 py-0.5"
+                        style={{
+                          backgroundColor: !item.checked ? 'var(--glitch-magenta)' : 'transparent',
+                          color: !item.checked ? '#ffffff' : 'var(--text-secondary)',
+                        }}
+                      >
+                        [OFF]
+                      </span>
+                    </button>
+                  ) : isHakimi ? (
                     <button
                       type="button"
                       role="switch"

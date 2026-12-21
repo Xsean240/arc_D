@@ -79,7 +79,9 @@ export function CalendarModule({
   onOpenItem,
 }: CalendarModuleProps) {
   const [cellMode, setCellMode] = useState<'number' | 'cover'>('number');
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
   const monthCells = useMemo(() => buildMonthGrid(yearMonth), [yearMonth]);
   const todayStr = useMemo(() => getTodayStr(), []);
   const monthNumText = yearMonth.slice(5, 7);
@@ -93,38 +95,47 @@ export function CalendarModule({
       className={
         isHakimi
           ? 'hakimi-wall-calendar relative overflow-hidden p-5 pt-7'
-          : 'elevated-card relative overflow-hidden rounded-3xl p-5 pt-7'
+          : isGlitch
+            ? 'glitch-channel-cal relative overflow-hidden p-5'
+            : 'elevated-card relative overflow-hidden rounded-3xl p-5 pt-7'
       }
     >
-      {/* 挂历纸顶部活页装订孔环 + 背景月份水印（通用主题与特色主题同步适配） */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-8 top-0 flex justify-between"
-      >
-        {Array.from({ length: 8 }).map((_, i) => (
-          <span key={i} className="flex flex-col items-center">
-            <span
-              className="h-2.5 w-[1.5px]"
-              style={{
-                backgroundColor: isHakimi ? 'var(--hakimi-ink)' : 'var(--border-strong)',
-              }}
-            />
-            <span
-              className="h-2.5 w-2.5 rounded-full border"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: isHakimi ? 'var(--hakimi-ink)' : 'var(--border-strong)',
-              }}
-            />
-          </span>
-        ))}
-      </div>
+      {/* 挂历纸顶部活页装订孔环（错帧信号下切换为电子频道索引表，不展示纸本冲孔） */}
+      {!isGlitch && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-0 flex justify-between"
+        >
+          {Array.from({ length: 8 }).map((_, i) => (
+            <span key={i} className="flex flex-col items-center">
+              <span
+                className="h-2.5 w-[1.5px]"
+                style={{
+                  backgroundColor: isHakimi ? 'var(--hakimi-ink)' : 'var(--border-strong)',
+                }}
+              />
+              <span
+                className="h-2.5 w-2.5 rounded-full border"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: isHakimi ? 'var(--hakimi-ink)' : 'var(--border-strong)',
+                }}
+              />
+            </span>
+          ))}
+        </div>
+      )}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-4 top-14 font-editorial text-[112px] font-black leading-none"
-        style={{ opacity: isHakimi ? 0.055 : 0.04 }}
+        className={`pointer-events-none absolute right-4 top-14 leading-none font-black ${
+          isGlitch ? 'font-mono text-[96px]' : 'font-editorial text-[112px]'
+        }`}
+        style={{
+          opacity: isHakimi ? 0.055 : isGlitch ? 0.06 : 0.04,
+          color: isGlitch ? 'var(--glitch-cyan)' : undefined,
+        }}
       >
-        {monthNumText}
+        {isGlitch ? `CH${monthNumText}` : monthNumText}
       </span>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-sm font-semibold">
@@ -281,7 +292,7 @@ export function CalendarModule({
               data-has-cover={safeCoverBg ? 'true' : 'false'}
               onClick={() => onSelectDay(selected ? null : dayStr)}
               title={count > 0 ? `${dayStr} · ${count} 条记录` : dayStr}
-              className="hakimi-cal-day pressable relative flex min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl py-1.5 text-xs"
+              className="hakimi-cal-day glitch-cal-day pressable relative flex min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl py-1.5 text-xs"
               style={{
                 backgroundColor: selected ? 'var(--heat-4)' : heatBgForCount(count),
                 color:

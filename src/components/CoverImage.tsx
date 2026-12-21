@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
-import { isTauriRuntime } from '@/services/repository';
+import { getRepository, isTauriRuntime } from '@/services/repository';
+import { resolveAssetUrl } from '@/utils/file';
 
 const BROWSER_PROXY_HOSTS = new Set(['uploads.mangadex.org']);
 
@@ -39,7 +41,17 @@ export function CoverImage({
   loading = 'lazy',
   fallback = null,
 }: CoverImageProps) {
-  const cleanSrc = src?.trim() || '';
+  const rawSrc = src?.trim() || '';
+  const isLocalAsset = rawSrc.startsWith('arecord-asset://');
+  const assetId = isLocalAsset ? rawSrc.slice('arecord-asset://'.length) : '';
+
+  const { data: localAsset } = useQuery({
+    queryKey: ['media', assetId],
+    queryFn: () => getRepository().getMediaAsset(assetId),
+    enabled: isLocalAsset && Boolean(assetId),
+  });
+
+  const cleanSrc = isLocalAsset ? (resolveAssetUrl(localAsset, true) ?? '') : rawSrc;
   const initialUseProxy = cleanSrc.startsWith('https://') && shouldPreProxyInBrowser(cleanSrc);
 
   const [useProxy, setUseProxy] = useState(initialUseProxy);

@@ -1,5 +1,6 @@
 import { BookOpenText, ShareNetwork, Star, Ticket } from '@phosphor-icons/react';
 import { useState } from 'react';
+import { useAppStore } from '@/stores/useAppStore';
 import type { Category, Entry, Item } from '@/types/domain';
 import type { ShareCardTemplateId } from '@/utils/export';
 
@@ -24,6 +25,7 @@ export function ItemKeepsakeCard({
   onShareKeepsake,
 }: ItemKeepsakeCardProps) {
   const [mode, setMode] = useState<KeepsakeMode>(() => defaultModeForCategory(category));
+  const isGlitch = useAppStore((s) => s.themePreset === 'glitch');
 
   const latestRound = fullRounds[0] ?? null;
   const serialCode = `${item.releaseYear ?? item.createdAt.slice(0, 4)}-${item.id
@@ -56,7 +58,7 @@ export function ItemKeepsakeCard({
               style={{ color: 'var(--accent)' }}
             />
           )}
-          <span>{mode === 'ticket' ? '藏品票根' : '馆藏借阅卡'}</span>
+          <span>{isGlitch ? (mode === 'ticket' ? 'VHS 磁带脊贴' : '磁性存取卡') : mode === 'ticket' ? '藏品票根' : '馆藏借阅卡'}</span>
         </div>
 
         <div className="flex items-center gap-1.5 text-[11px]">
@@ -101,7 +103,66 @@ export function ItemKeepsakeCard({
         </div>
       </div>
 
-      {mode === 'ticket' ? (
+      {isGlitch ? (
+        /* 错帧信号专属：VHS 磁带脊背贴纸 / 磁性存取卡 */
+        <div
+          className="relative overflow-hidden border p-4"
+          style={{
+            backgroundColor: 'var(--surface-elevated)',
+            borderColor: 'var(--border-strong)',
+            borderLeft: '5px solid var(--glitch-cyan)',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold tracking-widest uppercase">
+                <span
+                  className="px-1.5 py-0.5"
+                  style={{ backgroundColor: 'var(--glitch-magenta)', color: '#ffffff' }}
+                >
+                  {mode === 'ticket' ? 'VHS-SPINE // E-180' : 'MAG-CARD // ACCESS'}
+                </span>
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  {category.name} · ID:{serialCode}
+                </span>
+              </div>
+              <div className="mt-1.5 truncate font-mono text-base font-bold tracking-tight">
+                {item.title}
+              </div>
+              <div
+                className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-dashed pt-1.5 font-mono text-[11px]"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+              >
+                {item.releaseYear && <span>YR:{item.releaseYear}</span>}
+                {primaryCreator && <span>AUTH:{primaryCreator}</span>}
+                <span>TC:{latestRound?.occurredOn ?? item.lastOccurredOn ?? '0000-00-00'}</span>
+              </div>
+            </div>
+
+            <div
+              className="flex shrink-0 items-center justify-between gap-3 border-t border-dashed pt-2.5 sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0"
+              style={{ borderColor: 'var(--border-strong)' }}
+            >
+              <div className="flex items-center gap-1.5 font-mono text-xs font-black" style={{ color: 'var(--glitch-cyan)' }}>
+                <span>[{stampLabel}]</span>
+                {category.enableRating && item.latestRating !== null && (
+                  <span style={{ color: 'var(--glitch-magenta)' }}>★{item.latestRating.toFixed(1)}</span>
+                )}
+              </div>
+              {/* 条形码纹理 */}
+              <div
+                aria-hidden="true"
+                className="h-5 w-24 opacity-70"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(90deg, var(--glitch-ink) 0 2px, transparent 2px 4px, var(--glitch-ink) 4px 5px, transparent 5px 8px)',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      ) : mode === 'ticket' ? (
         /* 实体票根卡片（含左右撕口、虚线齿孔与斜角圆形印章） */
         <div
           className="elevated-card relative overflow-hidden rounded-2xl"

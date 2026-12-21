@@ -1361,6 +1361,18 @@ export class MockRepository implements ARecordRepository {
     throw new Error('浏览器预览模式请直接选择 .arecord.json / .json 备份文件恢复');
   }
 
+  async exportBackupZipBase64(): Promise<{
+    filename: string;
+    dataBase64: string;
+    manifest: BackupManifest;
+  }> {
+    throw new Error('浏览器预览模式不支持 SQLite ZIP 打包，请使用 JSON 备份导出');
+  }
+
+  async restoreBackupZipBase64(_dataBase64: string): Promise<BackupManifest> {
+    throw new Error('浏览器预览模式请直接选择 .arecord.json / .json 备份文件恢复');
+  }
+
   async importFullJson(jsonContent: string): Promise<ImportBackupSummary> {
     let parsed: {
       categories?: Category[];
@@ -1368,6 +1380,7 @@ export class MockRepository implements ARecordRepository {
       entries?: Entry[];
       tags?: Tag[];
       itemTagMap?: Record<string, string[]>;
+      itemTags?: { itemId: string; tagId: string }[];
       links?: LinkRow[];
       assets?: MediaAsset[];
     };
@@ -1395,6 +1408,15 @@ export class MockRepository implements ARecordRepository {
     }
     if (parsed.itemTagMap && typeof parsed.itemTagMap === 'object') {
       this.itemTagMap = new Map(Object.entries(parsed.itemTagMap));
+    } else if (Array.isArray(parsed.itemTags)) {
+      const nextMap = new Map<string, string[]>();
+      for (const pair of parsed.itemTags) {
+        if (!pair?.itemId || !pair?.tagId) continue;
+        const arr = nextMap.get(pair.itemId) ?? [];
+        if (!arr.includes(pair.tagId)) arr.push(pair.tagId);
+        nextMap.set(pair.itemId, arr);
+      }
+      this.itemTagMap = nextMap;
     }
     if (Array.isArray(parsed.links)) {
       this.links = structuredClone(parsed.links);

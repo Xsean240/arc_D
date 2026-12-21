@@ -13,6 +13,7 @@ import type {
   CreateLogRecordInput,
   DedupCandidate,
   Entry,
+  ExportedZipPayload,
   ImportBackupSummary,
   Item,
   ItemLinkView,
@@ -229,6 +230,14 @@ export class TauriRepository implements ARecordRepository {
 
   restoreLocalBackup(zipPath: string): Promise<BackupManifest> {
     return invoke<BackupManifest>('restore_local_backup', { zipPath });
+  }
+
+  exportBackupZipBase64(): Promise<ExportedZipPayload> {
+    return invoke<ExportedZipPayload>('export_backup_zip_base64');
+  }
+
+  restoreBackupZipBase64(dataBase64: string): Promise<BackupManifest> {
+    return invoke<BackupManifest>('restore_backup_zip_base64', { dataBase64 });
   }
 
   importFullJson(jsonContent: string): Promise<ImportBackupSummary> {

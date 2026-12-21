@@ -1,16 +1,16 @@
 use a_record_lib::commands::backup::{create_backup_zip_db, restore_backup_zip_db};
 use a_record_lib::commands::entry::{create_entry_db, update_entry_db};
-use a_record_lib::commands::item::{create_item_db, delete_item_db};
+use a_record_lib::commands::item::{create_item_db, delete_item_db, update_item_db};
 use a_record_lib::commands::link::{add_manual_link_db, list_item_links_db};
 use a_record_lib::commands::media::{
-    cleanup_orphan_media_db, import_image_bytes_db, set_item_cover_db,
+    cleanup_orphan_media_db, import_image_bytes_db, set_item_cover_db, sync_entry_media_db,
 };
 use a_record_lib::commands::plugin::{
     builtin_manifests, ensure_builtin_plugins_seeded, extract_images_from_html,
-    parse_items_from_json,
+    import_plugin_manifest_db, parse_items_from_json,
 };
 use a_record_lib::commands::tag_search::{create_tag_db, global_search_db, set_item_tags_db};
-use a_record_lib::db::models::{CreateEntryInput, CreateItemInput, UpdateEntryInput};
+use a_record_lib::db::models::{CreateEntryInput, CreateItemInput, UpdateEntryInput, UpdateItemInput};
 use a_record_lib::db::run_migrations;
 use image::{ImageBuffer, ImageFormat, Rgba};
 use rusqlite::Connection;
@@ -317,6 +317,96 @@ fn test_s8_atomic_backup_and_restore() {
         )
         .unwrap();
     assert_eq!(count, 1);
+
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn test_s9_security_and_refcount_hardening() {
+    let mut conn = setup_memory_db();
+    let tmp = std::env::temp_dir().join(format!("arecord_s9_{}", uuid::Uuid::new_v4()));
+    let media_dir = tmp.join("media");
+
+    // 1. 插件安全护栏：禁止伪造 builtin. 前缀与禁止敏感请求头（Cookie / Host）
+    let spoof_manifest = r#"{
+        "id": "builtin.spoof",
+        "name": "Spoof",
+        "version": "1.0.0",
+        "supportedCategories": ["movie"],
+        "allowedDomains": ["api.example.com"],
+        "endpoints": { "search": { "method": "GET", "url": "https://api.example.com/s?q={{query}}" } }
+    }"#;
+    assert!(import_plugin_manifest_db(&conn, spoof_manifest).is_err());
+
+    let cookie_manifest = r#"{
+        "id": "custom.cookie.test",
+        "name": "CookieHeader",
+        "version": "1.0.0",
+        "supportedCategories": ["movie"],
+        "allowedDomains": ["api.example.com"],
+        "headers": { "Cookie": "session=steal" },
+        "endpoints": { "search": { "method": "GET", "url": "https://api.example.com/s?q={{query}}" } }
+    }"#;
+    assert!(import_plugin_manifest_db(&conn, cookie_manifest).is_err());
+
+    // 2. 媒体引用计数校准：同一记录重复内嵌去重 + 删除条目后级联回收零泄漏
+    let png = make_sample_png(18, 160, 140);
+    let asset = import_image_bytes_db(&mut conn, &media_dir, &png, "lossless").unwrap();
+
+    let mut input = blank_item("cat-movie", "安全与引用校准");
+    input.cover_url = Some("https://cdn.example.com/cover.jpg".into());
+    let item = create_item_db(&mut conn, input).unwrap();
+
+    // 验证清空外部封面链接生效
+    let cleared = update_item_db(
+        &mut conn,
+        UpdateItemInput {
+            id: item.id.clone(),
+            title: item.title.clone(),
+            original_title: None,
+            status: "completed".into(),
+            cover_url: None,
+            synopsis: None,
+            release_date: None,
+            release_year: None,
+            creators: None,
+            extra_metadata: None,
+            provider_name: None,
+            source_url: None,
+        },
+    )
+    .unwrap();
+    assert!(cleared.cover_url.is_none());
+
+    let entry = create_entry_db(
+        &mut conn,
+        CreateEntryInput {
+            item_id: item.id.clone(),
+            parent_entry_id: None,
+            entry_type: "progress_note".into(),
+            title: None,
+            content_md: "重复引用同一图片".into(),
+            rating: None,
+            progress_label: None,
+            occurred_on: "2026-12-20".into(),
+            ended_on: None,
+            date_precision: Some("day".into()),
+        },
+    )
+    .unwrap();
+
+    sync_entry_media_db(&mut conn, &entry.id, &[asset.id.clone(), asset.id.clone()]).unwrap();
+    let rc: i64 = conn
+        .query_row("SELECT ref_count FROM media_assets WHERE id = ?1", [&asset.id], |r| r.get(0))
+        .unwrap();
+    assert_eq!(rc, 1);
+
+    delete_item_db(&mut conn, &item.id).unwrap();
+    let rc_after_del: i64 = conn
+        .query_row("SELECT ref_count FROM media_assets WHERE id = ?1", [&asset.id], |r| r.get(0))
+        .unwrap();
+    assert_eq!(rc_after_del, 0);
+    assert_eq!(cleanup_orphan_media_db(&mut conn, &media_dir).unwrap().removed_count, 1);
 
     let _ = std::fs::remove_dir_all(&tmp);
 }

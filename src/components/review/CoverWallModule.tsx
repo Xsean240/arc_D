@@ -1,6 +1,7 @@
 import { Images, Star } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import { CoverImage } from '@/components/CoverImage';
+import { useAppStore } from '@/stores/useAppStore';
 import type { Category, CoverWallItem } from '@/types/domain';
 
 interface CoverWallModuleProps {
@@ -25,6 +26,7 @@ export function CoverWallModule({
   onOpenItem,
 }: CoverWallModuleProps) {
   const [hoveredItem, setHoveredItem] = useState<CoverWallItem | null>(null);
+  const isGlitch = useAppStore((s) => s.themePreset === 'glitch');
 
   const filteredItems = useMemo(() => {
     if (categoryFilter === 'all') return items;
@@ -97,7 +99,9 @@ export function CoverWallModule({
                   onMouseEnter={() => setHoveredItem(tile.item)}
                   onMouseLeave={() => setHoveredItem(null)}
                   aria-label={`打开《${tile.item.title}》`}
-                  className={`group relative aspect-[2/3] overflow-hidden rounded-xl border transition-all duration-200 focus:outline-none ${rowOffset}`}
+                  className={`group relative aspect-[2/3] overflow-hidden border transition-all duration-200 focus:outline-none ${
+                    isGlitch ? 'rounded-none' : 'rounded-xl'
+                  } ${rowOffset}`}
                   style={{
                     borderColor: tile.isPrimary
                       ? 'rgba(255, 255, 255, 0.22)'
@@ -138,11 +142,27 @@ export function CoverWallModule({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0e121c]/90 via-[#0e121c]/45 to-transparent"
           />
 
+          {/* 错帧信号专属：监视器四角取景 L 角标（不改变封面 100% 原彩） */}
+          {isGlitch && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-3 z-10"
+              style={{
+                background:
+                  'linear-gradient(var(--glitch-cyan), var(--glitch-cyan)) left top / 16px 2px no-repeat, linear-gradient(var(--glitch-cyan), var(--glitch-cyan)) left top / 2px 16px no-repeat, linear-gradient(var(--glitch-cyan), var(--glitch-cyan)) right top / 16px 2px no-repeat, linear-gradient(var(--glitch-cyan), var(--glitch-cyan)) right top / 2px 16px no-repeat, linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) left bottom / 16px 2px no-repeat, linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) left bottom / 2px 16px no-repeat, linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) right bottom / 16px 2px no-repeat, linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) right bottom / 2px 16px no-repeat',
+              }}
+            />
+          )}
+
           {/* 顶部浮标 */}
           <div className="pointer-events-none absolute inset-x-5 top-4 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1 text-xs font-semibold text-white/95 backdrop-blur-md">
-              <Images weight="duotone" className="h-3.5 w-3.5 text-[#8fa8ff]" />
-              <span>近一年封面墙</span>
+            <div
+              className={`inline-flex items-center gap-1.5 border border-white/15 bg-black/50 px-3 py-1 text-xs font-semibold text-white/95 backdrop-blur-md ${
+                isGlitch ? 'rounded-none font-mono' : 'rounded-full'
+              }`}
+            >
+              <Images weight="duotone" className="h-3.5 w-3.5" style={{ color: isGlitch ? 'var(--glitch-cyan)' : '#8fa8ff' }} />
+              <span>{isGlitch ? 'FRAME_WALL // 365D' : '近一年封面墙'}</span>
               <span className="ml-0.5 text-[11px] font-normal text-white/65 tabular-nums">
                 · {filteredItems.length} 部作品
               </span>

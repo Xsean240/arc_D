@@ -1,8 +1,9 @@
 import { create } from 'zustand';
+import type { ArtThemeId, ClassicThemeId, ThemePresetId } from '@/constants/themes';
 import type { ItemStatus, RatingMetric, SortDirection, SortField, ViewMode } from '@/types/domain';
 
+export type { ArtThemeId, ClassicThemeId, ThemePresetId };
 export type NavTab = 'library' | 'review' | 'explore' | 'more';
-export type ThemePresetId = 'indigo' | 'sage' | 'terracotta' | 'violet' | 'amber' | 'celadon' | 'hakimi';
 export type ColorMode = 'light' | 'dark' | 'amoled';
 export type ReviewModuleId = 'rediscovery' | 'monthly_report' | 'calendar' | 'heatmap' | 'cover_wall';
 export type ReviewModuleSlot = 'left' | 'right' | 'full';

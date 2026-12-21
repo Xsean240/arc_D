@@ -7,6 +7,7 @@ import { ModalShell } from '@/components/ModalShell';
 import { getRepository } from '@/services/repository';
 import { useAppStore } from '@/stores/useAppStore';
 import type { Category, Item } from '@/types/domain';
+import { resolveItemCoverSrc } from '@/utils/file';
 
 interface WishlistBlindBoxModalProps {
   activeCategory: Category;
@@ -30,7 +31,9 @@ export function WishlistBlindBoxModal({
   onClose,
 }: WishlistBlindBoxModalProps) {
   const repo = getRepository();
-  const isHakimi = useAppStore((s) => s.themePreset === 'hakimi');
+  const themePreset = useAppStore((s) => s.themePreset);
+  const isHakimi = themePreset === 'hakimi';
+  const isGlitch = themePreset === 'glitch';
   const [scope, setScope] = useState<'category' | 'all'>('category');
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [drawTick, setDrawTick] = useState(0);
@@ -201,6 +204,82 @@ export function WishlistBlindBoxModal({
               将感兴趣的作品标记为「想看」后，即可随机抽取今日片单。
             </p>
           </div>
+        ) : isGlitch ? (
+          <div
+            key={`${pickedItem.id}-${drawTick}`}
+            className="animate-card-draw relative overflow-hidden border p-5"
+            style={{
+              backgroundColor: 'var(--surface-card)',
+              borderColor: 'var(--glitch-cyan)',
+              boxShadow: '-3px -3px 0px var(--glitch-cyan), 3px 3px 0px var(--glitch-magenta)',
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-2 font-mono text-4xl font-black opacity-12"
+              style={{ color: 'var(--glitch-cyan)' }}
+            >
+              0x{String((drawTick % wishlistPool.length) + 1).padStart(2, '0')}
+            </span>
+            <div className="relative flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+              <div className="relative shrink-0">
+                <div
+                  className={`glitch-poster-frame overflow-hidden ${
+                    pickedCat?.coverAspectRatio === '1:1' ? 'h-28 w-28' : 'h-36 w-24'
+                  }`}
+                  style={{
+                    boxShadow: '-2px -2px 0px var(--glitch-cyan), 3px 3px 0px var(--glitch-magenta)',
+                  }}
+                >
+                  <CoverImage
+                    src={resolveItemCoverSrc(pickedItem)}
+                    alt={pickedItem.title}
+                    className="h-full w-full object-cover"
+                    fallback={
+                      <CategoryIcon
+                        slug={pickedCat?.slug}
+                        icon={pickedCat?.icon}
+                        weight="duotone"
+                        className="h-8 w-8 opacity-45"
+                      />
+                    }
+                  />
+                </div>
+                <span
+                  className="absolute -bottom-2 -right-2 px-1.5 py-0.5 font-mono text-[10px] font-black"
+                  style={{ backgroundColor: 'var(--glitch-acid-bg)', color: '#080a0f' }}
+                >
+                  [MATCHED]
+                </span>
+              </div>
+
+              <div className="min-w-0 flex-1 text-center sm:text-left">
+                <div
+                  className="font-mono text-[10px] font-bold tracking-[0.18em] uppercase"
+                  style={{ color: 'var(--glitch-cyan)' }}
+                >
+                  SIGNAL_LOCK // {pickedCat?.name ?? activeCategory.name}
+                  {pickedItem.releaseYear ? ` · ${pickedItem.releaseYear}` : ''}
+                </div>
+                <h3 className="mt-1.5 font-mono text-lg font-bold leading-snug">
+                  《{pickedItem.title}》
+                </h3>
+                {pickedItem.creators.length > 0 && (
+                  <p className="mt-1 font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                    SRC :: {pickedItem.creators.map((c) => c.name).join(' / ')}
+                  </p>
+                )}
+                {pickedItem.synopsis && (
+                  <p
+                    className="mt-2.5 line-clamp-3 border-t border-dashed pt-2 text-xs leading-relaxed"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                  >
+                    {pickedItem.synopsis}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
         ) : isHakimi ? (
           <div
             key={`${pickedItem.id}-${drawTick}`}
@@ -235,7 +314,7 @@ export function WishlistBlindBoxModal({
                   }}
                 >
                   <CoverImage
-                    src={pickedItem.coverUrl}
+                    src={resolveItemCoverSrc(pickedItem)}
                     alt={pickedItem.title}
                     className="h-full w-full object-cover"
                     fallback={
@@ -297,7 +376,7 @@ export function WishlistBlindBoxModal({
                 }}
               >
                 <CoverImage
-                  src={pickedItem.coverUrl}
+                  src={resolveItemCoverSrc(pickedItem)}
                   alt={pickedItem.title}
                   className="h-full w-full object-cover"
                   fallback={

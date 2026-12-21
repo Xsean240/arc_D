@@ -65,6 +65,8 @@ pub fn run() {
             commands::backup::get_backup_dir,
             commands::backup::create_local_backup,
             commands::backup::restore_local_backup,
+            commands::backup::export_backup_zip_base64,
+            commands::backup::restore_backup_zip_base64,
             commands::backup::import_full_json,
             commands::backup::export_full_json,
         ])

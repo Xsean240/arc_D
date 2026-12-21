@@ -144,6 +144,22 @@ pub fn update_category(state: State<'_, DbState>, input: UpdateCategoryInput) ->
         existing.record_mode
     };
 
+    let next_name = match input.name {
+        Some(raw) => {
+            let trimmed = raw.trim().to_string();
+            if trimmed.is_empty() {
+                return Err(AppError::Validation("分类名称不能为空".into()));
+            }
+            trimmed
+        }
+        None => existing.name,
+    };
+    let next_view = match input.default_view {
+        Some(v) if v == "grid" || v == "list" => v,
+        Some(_) => return Err(AppError::Validation("默认视图必须为 grid 或 list".into())),
+        None => existing.default_view,
+    };
+
     let now = Utc::now().to_rfc3339();
     conn.execute(
         "UPDATE categories
@@ -153,13 +169,13 @@ pub fn update_category(state: State<'_, DbState>, input: UpdateCategoryInput) ->
              updated_at = ?10
          WHERE id = ?11",
         params![
-            input.name.unwrap_or(existing.name),
+            next_name,
             input.icon.unwrap_or(existing.icon),
             next_mode,
             input.enable_rating.unwrap_or(existing.enable_rating) as i64,
             input.enable_count.unwrap_or(existing.enable_count) as i64,
             input.enable_metadata.unwrap_or(existing.enable_metadata) as i64,
-            input.default_view.unwrap_or(existing.default_view),
+            next_view,
             input.cover_aspect_ratio.unwrap_or(existing.cover_aspect_ratio),
             input.is_hidden.unwrap_or(existing.is_hidden) as i64,
             now,
